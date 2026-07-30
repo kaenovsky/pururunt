@@ -53,9 +53,17 @@ export interface ImportPlan {
   unresolvedRooms: string[]
 }
 
+export interface MovieOverride {
+  title?: string
+  rating?: string
+  synopsis?: string
+  posterUrl?: string
+}
+
 export interface ImportDecisions {
   mergeDuplicates: Record<string, number>
   deleteOrphanIds: number[]
+  movieOverrides?: Record<string, MovieOverride>
 }
 
 export interface ImportResult {
@@ -246,15 +254,21 @@ export async function commitImportPlan(plan: ImportPlan, decisions: ImportDecisi
     const movieIdByKey = new Map<string, number>()
 
     for (const m of plan.movies) {
+      const override = decisions.movieOverrides?.[m.key]
+      const title = override?.title || m.title
+      const rating = override?.rating ?? m.rating
+      const synopsis = override?.synopsis ?? m.synopsis
+      const posterUrl = override?.posterUrl ?? m.posterUrl
+
       if (m.status === 'existing') {
         movieIdByKey.set(m.key, m.matchedMovieId!)
 
         if (!m.matchedMovieManualEdit) {
           const patch: Record<string, unknown> = {}
-          if (m.rating != null) patch.rating = m.rating
+          if (rating != null) patch.rating = rating
           if (m.duration != null) patch.durationMinutes = m.duration
-          if (m.synopsis != null) patch.synopsis = m.synopsis
-          if (m.posterUrl != null) patch.posterUrl = m.posterUrl
+          if (synopsis != null) patch.synopsis = synopsis
+          if (posterUrl != null) patch.posterUrl = posterUrl
           if (m.tmdbId != null) patch.tmdbId = m.tmdbId
           if (m.voteAverage != null) patch.voteAverage = m.voteAverage
           if (m.originalTitle != null) patch.originalTitle = m.originalTitle
@@ -277,11 +291,11 @@ export async function commitImportPlan(plan: ImportPlan, decisions: ImportDecisi
       }
 
       const [created] = await tx.insert(movies).values({
-        title: m.title,
-        rating: m.rating,
+        title,
+        rating,
         durationMinutes: m.duration,
-        synopsis: m.synopsis,
-        posterUrl: m.posterUrl,
+        synopsis,
+        posterUrl,
         tmdbId: m.tmdbId,
         voteAverage: m.voteAverage,
         originalTitle: m.originalTitle,

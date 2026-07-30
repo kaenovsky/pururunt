@@ -1,6 +1,6 @@
 'use client'
 import { useState, useTransition } from 'react'
-import type { ImportPlan, ImportDecisions, ImportResult } from '@/lib/scraper/import'
+import type { ImportPlan, ImportDecisions, ImportResult, MovieOverride } from '@/lib/scraper/import'
 import { confirmImportAction } from './actions'
 
 export default function ImportPreview({ plan, onDone }: { plan: ImportPlan; onDone: () => void }) {
@@ -9,12 +9,17 @@ export default function ImportPreview({ plan, onDone }: { plan: ImportPlan; onDo
   const [deleteIds, setDeleteIds] = useState<Set<number>>(
     new Set(plan.orphanScreenings.map((o) => o.screeningId))
   )
+  const [overrides, setOverrides] = useState<Record<string, MovieOverride>>({})
   const [result, setResult] = useState<ImportResult | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const newMovies = plan.movies.filter((m) => m.status === 'new')
   const existingMovies = plan.movies.filter((m) => m.status === 'existing')
   const duplicateMovies = plan.movies.filter((m) => m.status === 'possible_duplicate')
+
+  function setOverride(key: string, field: keyof MovieOverride, value: string) {
+    setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], [field]: value } }))
+  }
 
   const newScreenings = plan.screenings.filter((s) => s.status === 'new')
   const changedScreenings = plan.screenings.filter((s) => s.status === 'movie_changed')
@@ -38,6 +43,7 @@ export default function ImportPreview({ plan, onDone }: { plan: ImportPlan; onDo
           .map((m) => [m.key, m.duplicateSuggestionId as number])
       ),
       deleteOrphanIds: Array.from(deleteIds),
+      movieOverrides: overrides,
     }
     startTransition(async () => {
       try {
@@ -81,6 +87,44 @@ export default function ImportPreview({ plan, onDone }: { plan: ImportPlan; onDo
         <span>{changedScreenings.length} cambian de película</span>
         <span>{unchangedScreenings.length} sin cambios</span>
       </div>
+
+      {newMovies.length > 0 && (
+        <div>
+          <h3 className="font-medium text-neutral-900 mb-2">Películas nuevas — revisá y editá antes de cargar</h3>
+          <ul className="space-y-3">
+            {newMovies.map((m) => (
+              <li key={m.key} className="border border-neutral-200 rounded-md p-3 space-y-2">
+                <div className="flex gap-2">
+                  <input
+                    value={overrides[m.key]?.title ?? m.title}
+                    onChange={(e) => setOverride(m.key, 'title', e.target.value)}
+                    className="form-input flex-1 font-medium"
+                  />
+                  <input
+                    value={overrides[m.key]?.rating ?? m.rating ?? ''}
+                    onChange={(e) => setOverride(m.key, 'rating', e.target.value)}
+                    placeholder="Rating"
+                    className="form-input w-24"
+                  />
+                </div>
+                <textarea
+                  value={overrides[m.key]?.synopsis ?? m.synopsis ?? ''}
+                  onChange={(e) => setOverride(m.key, 'synopsis', e.target.value)}
+                  rows={2}
+                  placeholder="Sinopsis"
+                  className="form-input resize-none w-full text-xs"
+                />
+                <input
+                  value={overrides[m.key]?.posterUrl ?? m.posterUrl ?? ''}
+                  onChange={(e) => setOverride(m.key, 'posterUrl', e.target.value)}
+                  placeholder="URL del poster"
+                  className="form-input w-full text-xs"
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {duplicateMovies.length > 0 && (
         <div>

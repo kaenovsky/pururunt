@@ -4,6 +4,8 @@ import { getCinemas } from '@/lib/db'
 import { scrapeCosmos } from '@/lib/scraper/cosmos'
 import { detectLorcaImageUrl, extractLorcaFromImage } from '@/lib/scraper/lorca'
 import { parseCacodelphiaNewsletter } from '@/lib/scraper/cacodelphia'
+import { validateWithLLM } from '@/lib/scraper/cacodelphia-validate'
+import { normalizeNewsletterInput } from '@/lib/scraper/email-decode'
 import { buildImportPlan, commitImportPlan } from '@/lib/scraper/import'
 import type { ImportPlan, ImportDecisions, ImportResult } from '@/lib/scraper/import'
 import { revalidatePath } from 'next/cache'
@@ -38,8 +40,10 @@ export async function runLorcaScraperAction(imageUrl: string): Promise<ImportPla
 export async function parseCacodelphiaAction(html: string, periodText: string): Promise<ImportPlan> {
   await requireAuth()
   const cinema = await findCinema('caco')
-  const scraped = parseCacodelphiaNewsletter(html, periodText)
-  return buildImportPlan(cinema.id, scraped)
+  const normalizedHtml = normalizeNewsletterInput(html)
+  const scraped = parseCacodelphiaNewsletter(normalizedHtml, periodText)
+  const validated = await validateWithLLM(scraped, normalizedHtml)
+  return buildImportPlan(cinema.id, validated)
 }
 
 export async function confirmImportAction(plan: ImportPlan, decisions: ImportDecisions): Promise<ImportResult> {

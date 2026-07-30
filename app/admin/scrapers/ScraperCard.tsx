@@ -104,19 +104,20 @@ export default function ScraperCard({ kind, cinemaName }: { kind: Kind; cinemaNa
       {kind === 'cacodelphia' && (
         <>
           <p className="text-sm text-neutral-500 mb-4">
-            Pegá el asunto del newsletter (ej: &quot;del 26 de Febrero al 4 de Marzo&quot;) y el HTML del cuerpo del mail.
+            Pegá el período del newsletter (ej: &quot;del 30 de Julio al 5 de Agosto&quot;) y el cuerpo del mail — podés
+            pegar el HTML ya decodificado o el código fuente crudo (&quot;Mostrar original&quot; en Gmail), se decodifica solo.
           </p>
           <input
             value={periodText}
             onChange={(e) => setPeriodText(e.target.value)}
-            placeholder="del 26 de Febrero al 4 de Marzo"
+            placeholder="del 30 de Julio al 5 de Agosto"
             className="form-input mb-3"
           />
           <textarea
             value={newsletterHtml}
             onChange={(e) => setNewsletterHtml(e.target.value)}
             rows={8}
-            placeholder="Pegá acá el HTML del newsletter…"
+            placeholder="Pegá acá el HTML del newsletter o el código fuente crudo del mail…"
             className="form-input resize-none mb-3 font-mono text-xs"
           />
           <button
