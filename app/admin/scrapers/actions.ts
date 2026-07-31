@@ -4,8 +4,11 @@ import { getCinemas } from '@/lib/db'
 import { scrapeCosmos } from '@/lib/scraper/cosmos'
 import { detectLorcaImageUrl, extractLorcaFromImage } from '@/lib/scraper/lorca'
 import { parseCacodelphiaNewsletter } from '@/lib/scraper/cacodelphia'
+import { validateWithLLM } from '@/lib/scraper/cacodelphia-validate'
+import { normalizeNewsletterInput } from '@/lib/scraper/email-decode'
 import { buildImportPlan, commitImportPlan } from '@/lib/scraper/import'
 import type { ImportPlan, ImportDecisions, ImportResult } from '@/lib/scraper/import'
+import type { ScrapedMovie } from '@/lib/scraper/types'
 import { revalidatePath } from 'next/cache'
 
 async function findCinema(nameMatch: string) {
@@ -35,11 +38,31 @@ export async function runLorcaScraperAction(imageUrl: string): Promise<ImportPla
   return buildImportPlan(cinema.id, scraped)
 }
 
-export async function parseCacodelphiaAction(html: string, periodText: string): Promise<ImportPlan> {
+// Split into three stages (parse / validate / build plan) instead of one action so the
+// admin UI can show what's actually happening — a single opaque await hid the LLM
+// validation call behind the same spinner as the (near-instant) regex parse.
+export async function parseCacodelphiaAction(
+  html: string,
+  periodText: string
+): Promise<{ scraped: ScrapedMovie[]; normalizedHtml: string }> {
+  await requireAuth()
+  const normalizedHtml = normalizeNewsletterInput(html)
+  const scraped = parseCacodelphiaNewsletter(normalizedHtml, periodText)
+  return { scraped, normalizedHtml }
+}
+
+export async function validateCacodelphiaAction(
+  scraped: ScrapedMovie[],
+  normalizedHtml: string
+): Promise<{ movies: ScrapedMovie[]; notes: Record<string, string> }> {
+  await requireAuth()
+  return validateWithLLM(scraped, normalizedHtml)
+}
+
+export async function buildCacodelphiaPlanAction(movies: ScrapedMovie[]): Promise<ImportPlan> {
   await requireAuth()
   const cinema = await findCinema('caco')
-  const scraped = parseCacodelphiaNewsletter(html, periodText)
-  return buildImportPlan(cinema.id, scraped)
+  return buildImportPlan(cinema.id, movies)
 }
 
 export async function confirmImportAction(plan: ImportPlan, decisions: ImportDecisions): Promise<ImportResult> {

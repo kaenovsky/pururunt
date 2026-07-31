@@ -3,6 +3,7 @@ import { eq, inArray } from 'drizzle-orm'
 import { db, getCinemaById, getRoomsByCinema, getScreenings, getMovies } from '@/lib/db'
 import { movies, screenings } from '@/lib/schema'
 import { searchAndEnrich } from './tmdb'
+import { findLLMDuplicates } from './duplicate-check'
 import type { ScrapedMovie } from './types'
 
 export interface ImportPlanMovie {
@@ -20,8 +21,14 @@ export interface ImportPlanMovie {
   status: 'new' | 'existing' | 'possible_duplicate'
   matchedMovieId: number | null
   matchedMovieManualEdit: boolean
+  matchedMoviePoster: string | null
+  matchedMovieSynopsis: string | null
   duplicateSuggestionId: number | null
   duplicateSuggestionTitle: string | null
+  duplicateSuggestionPoster: string | null
+  duplicateSuggestionSynopsis: string | null
+  duplicateSuggestionRating: string | null
+  duplicateSuggestionSource: 'title' | 'llm' | null
 }
 
 export interface ImportPlanScreening {
@@ -53,9 +60,21 @@ export interface ImportPlan {
   unresolvedRooms: string[]
 }
 
+export interface MovieOverride {
+  title?: string
+  rating?: string
+  synopsis?: string
+  posterUrl?: string
+  director?: string
+  originalTitle?: string
+  country?: string
+  duration?: string
+}
+
 export interface ImportDecisions {
   mergeDuplicates: Record<string, number>
   deleteOrphanIds: number[]
+  movieOverrides?: Record<string, MovieOverride>
 }
 
 export interface ImportResult {
@@ -70,6 +89,9 @@ function normalize(title: string): string {
   return title
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toUpperCase()
+    // Strip punctuation that varies between sources for the same movie, e.g. cinema
+    // sites listing "PADRE, MADRE, HERMANA, HERMANO" where the DB has it without commas.
+    .replace(/[.,:;!\u00a1?\u00bf'"()]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -88,16 +110,21 @@ function levenshtein(a: string, b: string): number {
   return dp[a.length][b.length]
 }
 
-function findClosestMatch(normalizedKey: string, candidates: { id: number; title: string }[]) {
-  const threshold = Math.max(2, Math.floor(normalizedKey.length * 0.15))
-  let best: { id: number; title: string; distance: number } | null = null
-  for (const c of candidates) {
-    const distance = levenshtein(normalizedKey, normalize(c.title))
-    if (distance <= threshold && (!best || distance < best.distance)) {
-      best = { id: c.id, title: c.title, distance }
-    }
-  }
-  return best
+interface MatchCandidate {
+  id: number
+  title: string
+  poster: string | null
+  overview: string | null
+  rating: string | null
+}
+
+// Ranks every candidate by edit distance to the scraped title. Used both for the strict
+// "possible_duplicate" cutoff (cheap, free, no network call) and — for whatever doesn't
+// clear that bar — a looser shortlist handed to the LLM tie-breaker as a second opinion.
+function rankMatches(normalizedKey: string, candidates: MatchCandidate[]): (MatchCandidate & { distance: number })[] {
+  return candidates
+    .map((c) => ({ ...c, distance: levenshtein(normalizedKey, normalize(c.title)) }))
+    .sort((a, b) => a.distance - b.distance)
 }
 
 export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMovie[]): Promise<ImportPlan> {
@@ -128,32 +155,67 @@ export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMo
 
   const planMovies: ImportPlanMovie[] = []
   const planScreenings: ImportPlanScreening[] = []
+  const matchCandidates: MatchCandidate[] = allMovies.map((m) => ({
+    id: m.id, title: m.title, poster: m.poster, overview: m.overview, rating: m.rating,
+  }))
+  // Movies that are still "new" after tmdbId + strict title matching, but have at least
+  // one textually-similar existing title worth a second opinion — batched into a single
+  // LLM call after the loop instead of one call per movie.
+  const pendingLLMChecks: { key: string; title: string; candidates: MatchCandidate[]; movie: ImportPlanMovie }[] = []
 
   for (const scraped of scrapedMovies) {
     const enriched = await searchAndEnrich(scraped)
     const key = normalize(enriched.title)
 
-    const exact = allMovies.find((m) => normalize(m.title) === key)
+    // tmdbId is the most reliable signal we have — it's free (already fetched for
+    // enrichment) and TMDB already resolves formatting differences like commas/word order
+    // that trip up plain string comparison, as long as the movie is actually listed there.
+    const tmdbMatch = enriched.tmdbId != null ? allMovies.find((m) => m.tmdb_id === enriched.tmdbId) : undefined
+    const exact = tmdbMatch ?? allMovies.find((m) => normalize(m.title) === key)
+
     let status: ImportPlanMovie['status'] = 'new'
     let matchedMovieId: number | null = null
     let matchedMovieManualEdit = false
+    let matchedMoviePoster: string | null = null
+    let matchedMovieSynopsis: string | null = null
     let duplicateSuggestionId: number | null = null
     let duplicateSuggestionTitle: string | null = null
+    let duplicateSuggestionPoster: string | null = null
+    let duplicateSuggestionSynopsis: string | null = null
+    let duplicateSuggestionRating: string | null = null
+    let duplicateSuggestionSource: ImportPlanMovie['duplicateSuggestionSource'] = null
+    let shortlistForLLM: MatchCandidate[] = []
 
     if (exact) {
       status = 'existing'
       matchedMovieId = exact.id
       matchedMovieManualEdit = !!exact.manualEdit
+      matchedMoviePoster = exact.poster
+      matchedMovieSynopsis = exact.overview
     } else {
-      const suggestion = findClosestMatch(key, allMovies)
-      if (suggestion) {
+      const ranked = rankMatches(key, matchCandidates)
+      const strictThreshold = Math.max(2, Math.floor(key.length * 0.15))
+      const best = ranked[0]
+
+      if (best && best.distance <= strictThreshold) {
         status = 'possible_duplicate'
-        duplicateSuggestionId = suggestion.id
-        duplicateSuggestionTitle = suggestion.title
+        duplicateSuggestionId = best.id
+        duplicateSuggestionTitle = best.title
+        duplicateSuggestionPoster = best.poster
+        duplicateSuggestionSynopsis = best.overview
+        duplicateSuggestionRating = best.rating
+        duplicateSuggestionSource = 'title'
+      } else {
+        // Not close enough for the free/deterministic check — gather a loose shortlist
+        // (under ~50% of the title different) for the LLM to weigh in on, e.g. a title
+        // that reordered words or isn't punctuated the same way but isn't a near-exact
+        // string match either.
+        const looseThreshold = Math.max(8, Math.floor(key.length * 0.5))
+        shortlistForLLM = ranked.filter((c) => c.distance <= looseThreshold).slice(0, 3)
       }
     }
 
-    planMovies.push({
+    const movie: ImportPlanMovie = {
       key,
       title: enriched.title,
       rating: enriched.rating,
@@ -168,9 +230,20 @@ export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMo
       status,
       matchedMovieId,
       matchedMovieManualEdit,
+      matchedMoviePoster,
+      matchedMovieSynopsis,
       duplicateSuggestionId,
       duplicateSuggestionTitle,
-    })
+      duplicateSuggestionPoster,
+      duplicateSuggestionSynopsis,
+      duplicateSuggestionRating,
+      duplicateSuggestionSource,
+    }
+    planMovies.push(movie)
+
+    if (shortlistForLLM.length > 0) {
+      pendingLLMChecks.push({ key, title: enriched.title, candidates: shortlistForLLM, movie })
+    }
 
     for (const sc of scraped.screenings) {
       const room = roomByNumber.get(sc.room)
@@ -214,6 +287,32 @@ export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMo
     }
   }
 
+  if (pendingLLMChecks.length > 0) {
+    const llmResults = await findLLMDuplicates(
+      pendingLLMChecks.map((p) => ({
+        key: p.key,
+        title: p.title,
+        candidates: p.candidates.map((c) => ({ id: c.id, title: c.title })),
+      }))
+    )
+
+    for (const pending of pendingLLMChecks) {
+      const matchedId = llmResults[pending.key]
+      if (matchedId == null) continue
+
+      const matched = pending.candidates.find((c) => c.id === matchedId)
+      if (!matched) continue
+
+      pending.movie.status = 'possible_duplicate'
+      pending.movie.duplicateSuggestionId = matched.id
+      pending.movie.duplicateSuggestionTitle = matched.title
+      pending.movie.duplicateSuggestionPoster = matched.poster
+      pending.movie.duplicateSuggestionSynopsis = matched.overview
+      pending.movie.duplicateSuggestionRating = matched.rating
+      pending.movie.duplicateSuggestionSource = 'llm'
+    }
+  }
+
   const orphanScreenings: ImportPlanOrphan[] = []
   for (const [key, s] of existingByKey) {
     if (!usedKeys.has(key)) {
@@ -246,20 +345,30 @@ export async function commitImportPlan(plan: ImportPlan, decisions: ImportDecisi
     const movieIdByKey = new Map<string, number>()
 
     for (const m of plan.movies) {
+      const override = decisions.movieOverrides?.[m.key]
+      const title = override?.title || m.title
+      const rating = override?.rating ?? m.rating
+      const synopsis = override?.synopsis ?? m.synopsis
+      const posterUrl = override?.posterUrl ?? m.posterUrl
+      const director = override?.director ?? m.director
+      const originalTitle = override?.originalTitle ?? m.originalTitle
+      const country = override?.country ?? m.country
+      const duration = override?.duration ? parseInt(override.duration, 10) || m.duration : m.duration
+
       if (m.status === 'existing') {
         movieIdByKey.set(m.key, m.matchedMovieId!)
 
         if (!m.matchedMovieManualEdit) {
           const patch: Record<string, unknown> = {}
-          if (m.rating != null) patch.rating = m.rating
-          if (m.duration != null) patch.durationMinutes = m.duration
-          if (m.synopsis != null) patch.synopsis = m.synopsis
-          if (m.posterUrl != null) patch.posterUrl = m.posterUrl
+          if (rating != null) patch.rating = rating
+          if (duration != null) patch.durationMinutes = duration
+          if (synopsis != null) patch.synopsis = synopsis
+          if (posterUrl != null) patch.posterUrl = posterUrl
           if (m.tmdbId != null) patch.tmdbId = m.tmdbId
           if (m.voteAverage != null) patch.voteAverage = m.voteAverage
-          if (m.originalTitle != null) patch.originalTitle = m.originalTitle
-          if (m.director != null) patch.director = m.director
-          if (m.country != null) patch.country = m.country
+          if (originalTitle != null) patch.originalTitle = originalTitle
+          if (director != null) patch.director = director
+          if (country != null) patch.country = country
 
           if (Object.keys(patch).length > 0) {
             patch.updatedAt = new Date()
@@ -277,16 +386,16 @@ export async function commitImportPlan(plan: ImportPlan, decisions: ImportDecisi
       }
 
       const [created] = await tx.insert(movies).values({
-        title: m.title,
-        rating: m.rating,
-        durationMinutes: m.duration,
-        synopsis: m.synopsis,
-        posterUrl: m.posterUrl,
+        title,
+        rating,
+        durationMinutes: duration,
+        synopsis,
+        posterUrl,
         tmdbId: m.tmdbId,
         voteAverage: m.voteAverage,
-        originalTitle: m.originalTitle,
-        director: m.director,
-        country: m.country,
+        originalTitle,
+        director,
+        country,
         manualEdit: false,
       }).returning({ id: movies.id })
       movieIdByKey.set(m.key, created.id)
