@@ -20,8 +20,13 @@ export interface ImportPlanMovie {
   status: 'new' | 'existing' | 'possible_duplicate'
   matchedMovieId: number | null
   matchedMovieManualEdit: boolean
+  matchedMoviePoster: string | null
+  matchedMovieSynopsis: string | null
   duplicateSuggestionId: number | null
   duplicateSuggestionTitle: string | null
+  duplicateSuggestionPoster: string | null
+  duplicateSuggestionSynopsis: string | null
+  duplicateSuggestionRating: string | null
 }
 
 export interface ImportPlanScreening {
@@ -58,6 +63,10 @@ export interface MovieOverride {
   rating?: string
   synopsis?: string
   posterUrl?: string
+  director?: string
+  originalTitle?: string
+  country?: string
+  duration?: string
 }
 
 export interface ImportDecisions {
@@ -96,13 +105,21 @@ function levenshtein(a: string, b: string): number {
   return dp[a.length][b.length]
 }
 
-function findClosestMatch(normalizedKey: string, candidates: { id: number; title: string }[]) {
+interface MatchCandidate {
+  id: number
+  title: string
+  poster: string | null
+  overview: string | null
+  rating: string | null
+}
+
+function findClosestMatch(normalizedKey: string, candidates: MatchCandidate[]) {
   const threshold = Math.max(2, Math.floor(normalizedKey.length * 0.15))
-  let best: { id: number; title: string; distance: number } | null = null
+  let best: (MatchCandidate & { distance: number }) | null = null
   for (const c of candidates) {
     const distance = levenshtein(normalizedKey, normalize(c.title))
     if (distance <= threshold && (!best || distance < best.distance)) {
-      best = { id: c.id, title: c.title, distance }
+      best = { ...c, distance }
     }
   }
   return best
@@ -145,19 +162,32 @@ export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMo
     let status: ImportPlanMovie['status'] = 'new'
     let matchedMovieId: number | null = null
     let matchedMovieManualEdit = false
+    let matchedMoviePoster: string | null = null
+    let matchedMovieSynopsis: string | null = null
     let duplicateSuggestionId: number | null = null
     let duplicateSuggestionTitle: string | null = null
+    let duplicateSuggestionPoster: string | null = null
+    let duplicateSuggestionSynopsis: string | null = null
+    let duplicateSuggestionRating: string | null = null
 
     if (exact) {
       status = 'existing'
       matchedMovieId = exact.id
       matchedMovieManualEdit = !!exact.manualEdit
+      matchedMoviePoster = exact.poster
+      matchedMovieSynopsis = exact.overview
     } else {
-      const suggestion = findClosestMatch(key, allMovies)
+      const suggestion = findClosestMatch(
+        key,
+        allMovies.map((m) => ({ id: m.id, title: m.title, poster: m.poster, overview: m.overview, rating: m.rating }))
+      )
       if (suggestion) {
         status = 'possible_duplicate'
         duplicateSuggestionId = suggestion.id
         duplicateSuggestionTitle = suggestion.title
+        duplicateSuggestionPoster = suggestion.poster
+        duplicateSuggestionSynopsis = suggestion.overview
+        duplicateSuggestionRating = suggestion.rating
       }
     }
 
@@ -176,8 +206,13 @@ export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMo
       status,
       matchedMovieId,
       matchedMovieManualEdit,
+      matchedMoviePoster,
+      matchedMovieSynopsis,
       duplicateSuggestionId,
       duplicateSuggestionTitle,
+      duplicateSuggestionPoster,
+      duplicateSuggestionSynopsis,
+      duplicateSuggestionRating,
     })
 
     for (const sc of scraped.screenings) {
@@ -259,6 +294,10 @@ export async function commitImportPlan(plan: ImportPlan, decisions: ImportDecisi
       const rating = override?.rating ?? m.rating
       const synopsis = override?.synopsis ?? m.synopsis
       const posterUrl = override?.posterUrl ?? m.posterUrl
+      const director = override?.director ?? m.director
+      const originalTitle = override?.originalTitle ?? m.originalTitle
+      const country = override?.country ?? m.country
+      const duration = override?.duration ? parseInt(override.duration, 10) || m.duration : m.duration
 
       if (m.status === 'existing') {
         movieIdByKey.set(m.key, m.matchedMovieId!)
@@ -266,14 +305,14 @@ export async function commitImportPlan(plan: ImportPlan, decisions: ImportDecisi
         if (!m.matchedMovieManualEdit) {
           const patch: Record<string, unknown> = {}
           if (rating != null) patch.rating = rating
-          if (m.duration != null) patch.durationMinutes = m.duration
+          if (duration != null) patch.durationMinutes = duration
           if (synopsis != null) patch.synopsis = synopsis
           if (posterUrl != null) patch.posterUrl = posterUrl
           if (m.tmdbId != null) patch.tmdbId = m.tmdbId
           if (m.voteAverage != null) patch.voteAverage = m.voteAverage
-          if (m.originalTitle != null) patch.originalTitle = m.originalTitle
-          if (m.director != null) patch.director = m.director
-          if (m.country != null) patch.country = m.country
+          if (originalTitle != null) patch.originalTitle = originalTitle
+          if (director != null) patch.director = director
+          if (country != null) patch.country = country
 
           if (Object.keys(patch).length > 0) {
             patch.updatedAt = new Date()
@@ -293,14 +332,14 @@ export async function commitImportPlan(plan: ImportPlan, decisions: ImportDecisi
       const [created] = await tx.insert(movies).values({
         title,
         rating,
-        durationMinutes: m.duration,
+        durationMinutes: duration,
         synopsis,
         posterUrl,
         tmdbId: m.tmdbId,
         voteAverage: m.voteAverage,
-        originalTitle: m.originalTitle,
-        director: m.director,
-        country: m.country,
+        originalTitle,
+        director,
+        country,
         manualEdit: false,
       }).returning({ id: movies.id })
       movieIdByKey.set(m.key, created.id)

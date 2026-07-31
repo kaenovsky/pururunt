@@ -1,9 +1,23 @@
 'use client'
 import { useState, useTransition } from 'react'
-import type { ImportPlan, ImportDecisions, ImportResult, MovieOverride } from '@/lib/scraper/import'
+import type { ImportPlan, ImportPlanMovie, ImportDecisions, ImportResult, MovieOverride } from '@/lib/scraper/import'
 import { confirmImportAction } from './actions'
 
-export default function ImportPreview({ plan, onDone }: { plan: ImportPlan; onDone: () => void }) {
+function Poster({ src, alt }: { src: string | null; alt: string }) {
+  if (!src) return <div className="w-12 h-16 rounded bg-neutral-100 border border-neutral-200 shrink-0" />
+  // eslint-disable-next-line @next/next/no-img-element -- admin-only tool, arbitrary external poster URLs
+  return <img src={src} alt={alt} className="w-12 h-16 rounded object-cover border border-neutral-200 shrink-0" />
+}
+
+export default function ImportPreview({
+  plan,
+  onDone,
+  llmNotes,
+}: {
+  plan: ImportPlan
+  onDone: () => void
+  llmNotes?: Record<string, string>
+}) {
   const [pending, startTransition] = useTransition()
   const [merge, setMerge] = useState<Record<string, boolean>>({})
   const [deleteIds, setDeleteIds] = useState<Set<number>>(
@@ -71,6 +85,10 @@ export default function ImportPreview({ plan, onDone }: { plan: ImportPlan; onDo
     )
   }
 
+  function editableField(m: ImportPlanMovie, field: keyof MovieOverride, current: string | null) {
+    return overrides[m.key]?.[field] ?? current ?? ''
+  }
+
   return (
     <div className="space-y-5 text-sm">
       {plan.unresolvedRooms.length > 0 && (
@@ -94,32 +112,94 @@ export default function ImportPreview({ plan, onDone }: { plan: ImportPlan; onDo
           <ul className="space-y-3">
             {newMovies.map((m) => (
               <li key={m.key} className="border border-neutral-200 rounded-md p-3 space-y-2">
-                <div className="flex gap-2">
-                  <input
-                    value={overrides[m.key]?.title ?? m.title}
-                    onChange={(e) => setOverride(m.key, 'title', e.target.value)}
-                    className="form-input flex-1 font-medium"
-                  />
-                  <input
-                    value={overrides[m.key]?.rating ?? m.rating ?? ''}
-                    onChange={(e) => setOverride(m.key, 'rating', e.target.value)}
-                    placeholder="Rating"
-                    className="form-input w-24"
-                  />
+                {llmNotes?.[m.title] && (
+                  <p className="text-xs text-neutral-500 italic">🤖 {llmNotes[m.title]}</p>
+                )}
+                <div className="flex gap-3">
+                  <Poster src={editableField(m, 'posterUrl', m.posterUrl) || null} alt={m.title} />
+                  <div className="flex-1 space-y-2">
+                    <div className="flex gap-2">
+                      <input
+                        value={editableField(m, 'title', m.title)}
+                        onChange={(e) => setOverride(m.key, 'title', e.target.value)}
+                        className="form-input flex-1 font-medium"
+                        placeholder="Título"
+                      />
+                      <input
+                        value={editableField(m, 'rating', m.rating)}
+                        onChange={(e) => setOverride(m.key, 'rating', e.target.value)}
+                        placeholder="Rating"
+                        className="form-input w-20"
+                      />
+                      <input
+                        value={editableField(m, 'duration', m.duration != null ? String(m.duration) : null)}
+                        onChange={(e) => setOverride(m.key, 'duration', e.target.value)}
+                        placeholder="Min."
+                        className="form-input w-20"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        value={editableField(m, 'director', m.director)}
+                        onChange={(e) => setOverride(m.key, 'director', e.target.value)}
+                        placeholder="Director"
+                        className="form-input flex-1"
+                      />
+                      <input
+                        value={editableField(m, 'originalTitle', m.originalTitle)}
+                        onChange={(e) => setOverride(m.key, 'originalTitle', e.target.value)}
+                        placeholder="Título original"
+                        className="form-input flex-1"
+                      />
+                      <input
+                        value={editableField(m, 'country', m.country)}
+                        onChange={(e) => setOverride(m.key, 'country', e.target.value)}
+                        placeholder="País"
+                        className="form-input w-28"
+                      />
+                    </div>
+                    <textarea
+                      value={editableField(m, 'synopsis', m.synopsis)}
+                      onChange={(e) => setOverride(m.key, 'synopsis', e.target.value)}
+                      rows={2}
+                      placeholder="Sinopsis"
+                      className="form-input resize-none w-full text-xs"
+                    />
+                    <input
+                      value={editableField(m, 'posterUrl', m.posterUrl)}
+                      onChange={(e) => setOverride(m.key, 'posterUrl', e.target.value)}
+                      placeholder="URL del poster"
+                      className="form-input w-full text-xs"
+                    />
+                  </div>
                 </div>
-                <textarea
-                  value={overrides[m.key]?.synopsis ?? m.synopsis ?? ''}
-                  onChange={(e) => setOverride(m.key, 'synopsis', e.target.value)}
-                  rows={2}
-                  placeholder="Sinopsis"
-                  className="form-input resize-none w-full text-xs"
-                />
-                <input
-                  value={overrides[m.key]?.posterUrl ?? m.posterUrl ?? ''}
-                  onChange={(e) => setOverride(m.key, 'posterUrl', e.target.value)}
-                  placeholder="URL del poster"
-                  className="form-input w-full text-xs"
-                />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {existingMovies.length > 0 && (
+        <div>
+          <h3 className="font-medium text-neutral-900 mb-2">Películas existentes (match exacto de título)</h3>
+          <ul className="space-y-1.5">
+            {existingMovies.map((m) => (
+              <li key={m.key} className="flex items-center gap-2 text-neutral-600">
+                <Poster src={m.matchedMoviePoster} alt={m.title} />
+                <span className="flex-1">
+                  <strong className="text-neutral-900">{m.title}</strong>
+                  {m.matchedMovieManualEdit && (
+                    <span className="text-xs text-amber-600 ml-2">tiene edición manual — no se pisa</span>
+                  )}
+                </span>
+                <a
+                  href={`/admin/films/${m.matchedMovieId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-neutral-500 hover:text-neutral-900 underline whitespace-nowrap"
+                >
+                  Ver en admin ↗
+                </a>
               </li>
             ))}
           </ul>
@@ -128,19 +208,51 @@ export default function ImportPreview({ plan, onDone }: { plan: ImportPlan; onDo
 
       {duplicateMovies.length > 0 && (
         <div>
-          <h3 className="font-medium text-neutral-900 mb-2">Posibles duplicados</h3>
-          <ul className="space-y-2">
+          <h3 className="font-medium text-neutral-900 mb-2">Posibles duplicados — confirmá si son la misma película</h3>
+          <ul className="space-y-3">
             {duplicateMovies.map((m) => (
-              <li key={m.key} className="flex items-start gap-2">
-                <input
-                  type="checkbox"
-                  checked={!!merge[m.key]}
-                  onChange={(e) => setMerge((prev) => ({ ...prev, [m.key]: e.target.checked }))}
-                  className="h-4 w-4 mt-0.5 rounded border-neutral-300 accent-neutral-900"
-                />
-                <span className="text-neutral-700">
-                  <strong className="text-neutral-900">{m.title}</strong> — fusionar con la película existente &quot;{m.duplicateSuggestionTitle}&quot; en vez de crear una nueva
-                </span>
+              <li key={m.key} className="border border-neutral-200 rounded-md p-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex gap-2">
+                    <Poster src={m.posterUrl} alt={m.title} />
+                    <div>
+                      <p className="text-xs text-neutral-400 mb-0.5">Recién scrapeada</p>
+                      <p className="font-medium text-neutral-900">{m.title}</p>
+                      {m.rating && <p className="text-xs text-neutral-500">{m.rating}</p>}
+                      {m.synopsis && <p className="text-xs text-neutral-600 line-clamp-3">{m.synopsis}</p>}
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Poster src={m.duplicateSuggestionPoster} alt={m.duplicateSuggestionTitle ?? ''} />
+                    <div>
+                      <p className="text-xs text-neutral-400 mb-0.5">
+                        Ya en la base —{' '}
+                        <a
+                          href={`/admin/films/${m.duplicateSuggestionId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline hover:text-neutral-900"
+                        >
+                          ver ↗
+                        </a>
+                      </p>
+                      <p className="font-medium text-neutral-900">{m.duplicateSuggestionTitle}</p>
+                      {m.duplicateSuggestionRating && <p className="text-xs text-neutral-500">{m.duplicateSuggestionRating}</p>}
+                      {m.duplicateSuggestionSynopsis && (
+                        <p className="text-xs text-neutral-600 line-clamp-3">{m.duplicateSuggestionSynopsis}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <label className="flex items-center gap-2 mt-2 pt-2 border-t border-neutral-100">
+                  <input
+                    type="checkbox"
+                    checked={!!merge[m.key]}
+                    onChange={(e) => setMerge((prev) => ({ ...prev, [m.key]: e.target.checked }))}
+                    className="h-4 w-4 rounded border-neutral-300 accent-neutral-900"
+                  />
+                  <span className="text-neutral-700">Son la misma película — fusionar en vez de crear una nueva</span>
+                </label>
               </li>
             ))}
           </ul>
