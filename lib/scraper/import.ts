@@ -3,6 +3,7 @@ import { eq, inArray } from 'drizzle-orm'
 import { db, getCinemaById, getRoomsByCinema, getScreenings, getMovies } from '@/lib/db'
 import { movies, screenings } from '@/lib/schema'
 import { searchAndEnrich } from './tmdb'
+import { findLLMDuplicates } from './duplicate-check'
 import type { ScrapedMovie } from './types'
 
 export interface ImportPlanMovie {
@@ -27,6 +28,7 @@ export interface ImportPlanMovie {
   duplicateSuggestionPoster: string | null
   duplicateSuggestionSynopsis: string | null
   duplicateSuggestionRating: string | null
+  duplicateSuggestionSource: 'title' | 'llm' | null
 }
 
 export interface ImportPlanScreening {
@@ -87,6 +89,9 @@ function normalize(title: string): string {
   return title
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toUpperCase()
+    // Strip punctuation that varies between sources for the same movie, e.g. cinema
+    // sites listing "PADRE, MADRE, HERMANA, HERMANO" where the DB has it without commas.
+    .replace(/[.,:;!\u00a1?\u00bf'"()]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -113,16 +118,13 @@ interface MatchCandidate {
   rating: string | null
 }
 
-function findClosestMatch(normalizedKey: string, candidates: MatchCandidate[]) {
-  const threshold = Math.max(2, Math.floor(normalizedKey.length * 0.15))
-  let best: (MatchCandidate & { distance: number }) | null = null
-  for (const c of candidates) {
-    const distance = levenshtein(normalizedKey, normalize(c.title))
-    if (distance <= threshold && (!best || distance < best.distance)) {
-      best = { ...c, distance }
-    }
-  }
-  return best
+// Ranks every candidate by edit distance to the scraped title. Used both for the strict
+// "possible_duplicate" cutoff (cheap, free, no network call) and — for whatever doesn't
+// clear that bar — a looser shortlist handed to the LLM tie-breaker as a second opinion.
+function rankMatches(normalizedKey: string, candidates: MatchCandidate[]): (MatchCandidate & { distance: number })[] {
+  return candidates
+    .map((c) => ({ ...c, distance: levenshtein(normalizedKey, normalize(c.title)) }))
+    .sort((a, b) => a.distance - b.distance)
 }
 
 export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMovie[]): Promise<ImportPlan> {
@@ -153,12 +155,24 @@ export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMo
 
   const planMovies: ImportPlanMovie[] = []
   const planScreenings: ImportPlanScreening[] = []
+  const matchCandidates: MatchCandidate[] = allMovies.map((m) => ({
+    id: m.id, title: m.title, poster: m.poster, overview: m.overview, rating: m.rating,
+  }))
+  // Movies that are still "new" after tmdbId + strict title matching, but have at least
+  // one textually-similar existing title worth a second opinion — batched into a single
+  // LLM call after the loop instead of one call per movie.
+  const pendingLLMChecks: { key: string; title: string; candidates: MatchCandidate[]; movie: ImportPlanMovie }[] = []
 
   for (const scraped of scrapedMovies) {
     const enriched = await searchAndEnrich(scraped)
     const key = normalize(enriched.title)
 
-    const exact = allMovies.find((m) => normalize(m.title) === key)
+    // tmdbId is the most reliable signal we have — it's free (already fetched for
+    // enrichment) and TMDB already resolves formatting differences like commas/word order
+    // that trip up plain string comparison, as long as the movie is actually listed there.
+    const tmdbMatch = enriched.tmdbId != null ? allMovies.find((m) => m.tmdb_id === enriched.tmdbId) : undefined
+    const exact = tmdbMatch ?? allMovies.find((m) => normalize(m.title) === key)
+
     let status: ImportPlanMovie['status'] = 'new'
     let matchedMovieId: number | null = null
     let matchedMovieManualEdit = false
@@ -169,6 +183,8 @@ export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMo
     let duplicateSuggestionPoster: string | null = null
     let duplicateSuggestionSynopsis: string | null = null
     let duplicateSuggestionRating: string | null = null
+    let duplicateSuggestionSource: ImportPlanMovie['duplicateSuggestionSource'] = null
+    let shortlistForLLM: MatchCandidate[] = []
 
     if (exact) {
       status = 'existing'
@@ -177,21 +193,29 @@ export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMo
       matchedMoviePoster = exact.poster
       matchedMovieSynopsis = exact.overview
     } else {
-      const suggestion = findClosestMatch(
-        key,
-        allMovies.map((m) => ({ id: m.id, title: m.title, poster: m.poster, overview: m.overview, rating: m.rating }))
-      )
-      if (suggestion) {
+      const ranked = rankMatches(key, matchCandidates)
+      const strictThreshold = Math.max(2, Math.floor(key.length * 0.15))
+      const best = ranked[0]
+
+      if (best && best.distance <= strictThreshold) {
         status = 'possible_duplicate'
-        duplicateSuggestionId = suggestion.id
-        duplicateSuggestionTitle = suggestion.title
-        duplicateSuggestionPoster = suggestion.poster
-        duplicateSuggestionSynopsis = suggestion.overview
-        duplicateSuggestionRating = suggestion.rating
+        duplicateSuggestionId = best.id
+        duplicateSuggestionTitle = best.title
+        duplicateSuggestionPoster = best.poster
+        duplicateSuggestionSynopsis = best.overview
+        duplicateSuggestionRating = best.rating
+        duplicateSuggestionSource = 'title'
+      } else {
+        // Not close enough for the free/deterministic check — gather a loose shortlist
+        // (under ~50% of the title different) for the LLM to weigh in on, e.g. a title
+        // that reordered words or isn't punctuated the same way but isn't a near-exact
+        // string match either.
+        const looseThreshold = Math.max(8, Math.floor(key.length * 0.5))
+        shortlistForLLM = ranked.filter((c) => c.distance <= looseThreshold).slice(0, 3)
       }
     }
 
-    planMovies.push({
+    const movie: ImportPlanMovie = {
       key,
       title: enriched.title,
       rating: enriched.rating,
@@ -213,7 +237,13 @@ export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMo
       duplicateSuggestionPoster,
       duplicateSuggestionSynopsis,
       duplicateSuggestionRating,
-    })
+      duplicateSuggestionSource,
+    }
+    planMovies.push(movie)
+
+    if (shortlistForLLM.length > 0) {
+      pendingLLMChecks.push({ key, title: enriched.title, candidates: shortlistForLLM, movie })
+    }
 
     for (const sc of scraped.screenings) {
       const room = roomByNumber.get(sc.room)
@@ -254,6 +284,32 @@ export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMo
           previousMovieTitle: null,
         })
       }
+    }
+  }
+
+  if (pendingLLMChecks.length > 0) {
+    const llmResults = await findLLMDuplicates(
+      pendingLLMChecks.map((p) => ({
+        key: p.key,
+        title: p.title,
+        candidates: p.candidates.map((c) => ({ id: c.id, title: c.title })),
+      }))
+    )
+
+    for (const pending of pendingLLMChecks) {
+      const matchedId = llmResults[pending.key]
+      if (matchedId == null) continue
+
+      const matched = pending.candidates.find((c) => c.id === matchedId)
+      if (!matched) continue
+
+      pending.movie.status = 'possible_duplicate'
+      pending.movie.duplicateSuggestionId = matched.id
+      pending.movie.duplicateSuggestionTitle = matched.title
+      pending.movie.duplicateSuggestionPoster = matched.poster
+      pending.movie.duplicateSuggestionSynopsis = matched.overview
+      pending.movie.duplicateSuggestionRating = matched.rating
+      pending.movie.duplicateSuggestionSource = 'llm'
     }
   }
 

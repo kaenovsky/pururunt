@@ -88,7 +88,9 @@ export default function ScraperCard({ kind, cinemaName }: { kind: Kind; cinemaNa
 
       {kind === 'cosmos' && (
         <>
-          <p className="text-sm text-neutral-500 mb-4">Scrape determinístico del sitio, sin IA.</p>
+          <p className="text-sm text-neutral-500 mb-4">
+            Scrape determinístico del sitio — usa IA sólo como desempate para detectar duplicados dudosos contra la base.
+          </p>
           <button
             type="button"
             disabled={pending}
@@ -105,13 +107,15 @@ export default function ScraperCard({ kind, cinemaName }: { kind: Kind; cinemaNa
         <>
           <p className="text-sm text-neutral-500 mb-4">Detecta la imagen de la cartelera y la analiza con IA.</p>
           <div className="flex gap-2 mb-1">
-            <input
-              type="url"
-              value={imageUrl}
-              onChange={(e) => { setImageUrl(e.target.value); setImageDetected(false) }}
-              placeholder="URL de la imagen de la cartelera…"
-              className="form-input flex-1"
-            />
+            <div className="flex-1">
+              <input
+                type="url"
+                value={imageUrl}
+                onChange={(e) => { setImageUrl(e.target.value); setImageDetected(false) }}
+                placeholder="URL de la imagen de la cartelera…"
+                className="form-input"
+              />
+            </div>
             <button
               type="button"
               disabled={pending}

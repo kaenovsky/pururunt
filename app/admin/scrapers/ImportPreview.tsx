@@ -115,48 +115,65 @@ export default function ImportPreview({
                 {llmNotes?.[m.title] && (
                   <p className="text-xs text-neutral-500 italic">🤖 {llmNotes[m.title]}</p>
                 )}
+                {!m.tmdbId && (
+                  <p className="text-xs text-amber-600">
+                    ⚠️ No encontrada en TMDB — no pudimos verificar automáticamente si ya existe en la base. Revisá a mano si es una película under/argentina que ya cargaste antes.
+                  </p>
+                )}
                 <div className="flex gap-3">
                   <Poster src={editableField(m, 'posterUrl', m.posterUrl) || null} alt={m.title} />
                   <div className="flex-1 space-y-2">
                     <div className="flex gap-2">
-                      <input
-                        value={editableField(m, 'title', m.title)}
-                        onChange={(e) => setOverride(m.key, 'title', e.target.value)}
-                        className="form-input flex-1 font-medium"
-                        placeholder="Título"
-                      />
-                      <input
-                        value={editableField(m, 'rating', m.rating)}
-                        onChange={(e) => setOverride(m.key, 'rating', e.target.value)}
-                        placeholder="Rating"
-                        className="form-input w-20"
-                      />
-                      <input
-                        value={editableField(m, 'duration', m.duration != null ? String(m.duration) : null)}
-                        onChange={(e) => setOverride(m.key, 'duration', e.target.value)}
-                        placeholder="Min."
-                        className="form-input w-20"
-                      />
+                      <div className="flex-1">
+                        <input
+                          value={editableField(m, 'title', m.title)}
+                          onChange={(e) => setOverride(m.key, 'title', e.target.value)}
+                          className="form-input font-medium"
+                          placeholder="Título"
+                        />
+                      </div>
+                      <div className="w-20 shrink-0">
+                        <input
+                          value={editableField(m, 'rating', m.rating)}
+                          onChange={(e) => setOverride(m.key, 'rating', e.target.value)}
+                          placeholder="Rating"
+                          className="form-input"
+                        />
+                      </div>
+                      <div className="w-20 shrink-0">
+                        <input
+                          value={editableField(m, 'duration', m.duration != null ? String(m.duration) : null)}
+                          onChange={(e) => setOverride(m.key, 'duration', e.target.value)}
+                          placeholder="Min."
+                          className="form-input"
+                        />
+                      </div>
                     </div>
                     <div className="flex gap-2">
-                      <input
-                        value={editableField(m, 'director', m.director)}
-                        onChange={(e) => setOverride(m.key, 'director', e.target.value)}
-                        placeholder="Director"
-                        className="form-input flex-1"
-                      />
-                      <input
-                        value={editableField(m, 'originalTitle', m.originalTitle)}
-                        onChange={(e) => setOverride(m.key, 'originalTitle', e.target.value)}
-                        placeholder="Título original"
-                        className="form-input flex-1"
-                      />
-                      <input
-                        value={editableField(m, 'country', m.country)}
-                        onChange={(e) => setOverride(m.key, 'country', e.target.value)}
-                        placeholder="País"
-                        className="form-input w-28"
-                      />
+                      <div className="flex-1">
+                        <input
+                          value={editableField(m, 'director', m.director)}
+                          onChange={(e) => setOverride(m.key, 'director', e.target.value)}
+                          placeholder="Director"
+                          className="form-input"
+                        />
+                      </div>
+                      <div className="flex-1">
+                        <input
+                          value={editableField(m, 'originalTitle', m.originalTitle)}
+                          onChange={(e) => setOverride(m.key, 'originalTitle', e.target.value)}
+                          placeholder="Título original"
+                          className="form-input"
+                        />
+                      </div>
+                      <div className="w-28 shrink-0">
+                        <input
+                          value={editableField(m, 'country', m.country)}
+                          onChange={(e) => setOverride(m.key, 'country', e.target.value)}
+                          placeholder="País"
+                          className="form-input"
+                        />
+                      </div>
                     </div>
                     <textarea
                       value={editableField(m, 'synopsis', m.synopsis)}
@@ -235,6 +252,9 @@ export default function ImportPreview({
                         >
                           ver ↗
                         </a>
+                        {m.duplicateSuggestionSource === 'llm' && (
+                          <span className="ml-2 text-neutral-400">🤖 sugerido por IA</span>
+                        )}
                       </p>
                       <p className="font-medium text-neutral-900">{m.duplicateSuggestionTitle}</p>
                       {m.duplicateSuggestionRating && <p className="text-xs text-neutral-500">{m.duplicateSuggestionRating}</p>}
