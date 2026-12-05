@@ -1,7 +1,7 @@
 import 'server-only'
 import { db } from './db'
-import { movies, screenings, cinemas, rooms } from './schema'
-import { eq, and, inArray } from 'drizzle-orm'
+import { movies, screenings, cinemas, rooms, movieChanges } from './schema'
+import { eq, and, inArray, sql, desc, asc, ilike, type SQL } from 'drizzle-orm'
 
 // --- FILMS ---
 
@@ -17,6 +17,18 @@ export interface CreateMovieInput {
   country?: string | null
   isFeatured?: boolean
   manualEdit?: boolean
+  originalTitle?: string | null
+  originalLanguage?: string | null
+  releaseDate?: string | null
+  genres?: string[] | null
+  tmdbSyncedAt?: Date | null
+}
+
+export type AdminFilm = typeof movies.$inferSelect
+
+export async function getAdminFilmById(id: number): Promise<AdminFilm | null> {
+  const [row] = await db.select().from(movies).where(eq(movies.id, id)).limit(1)
+  return row ?? null
 }
 
 export async function createMovie(data: CreateMovieInput) {
@@ -25,8 +37,149 @@ export async function createMovie(data: CreateMovieInput) {
 }
 
 export async function updateMovie(id: number, data: Partial<CreateMovieInput>) {
-  const result = await db.update(movies).set(data).where(eq(movies.id, id)).returning()
+  const result = await db.update(movies).set({ ...data, updatedAt: new Date() }).where(eq(movies.id, id)).returning()
   return result[0] ?? null
+}
+
+// --- FILM CHANGE LOG ---
+
+const AUDITED_FIELDS = [
+  'title', 'originalTitle', 'posterUrl', 'synopsis', 'rating', 'durationMinutes', 'voteAverage',
+  'tmdbId', 'director', 'country', 'isFeatured', 'originalLanguage', 'releaseDate', 'genres',
+] as const satisfies readonly (keyof AdminFilm)[]
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+
+/** Records every audited field that differs between `before` and `after` in movie_changes. */
+export async function recordMovieChanges(
+  before: AdminFilm,
+  after: AdminFilm,
+  source: 'manual' | 'tmdb_run' | 'merge' | 'revert',
+  runId?: number,
+) {
+  const rows = AUDITED_FIELDS
+    .filter((f) => !same(before[f], after[f]))
+    .map((f) => ({ movieId: after.id, runId: runId ?? null, field: f, oldValue: before[f] ?? null, newValue: after[f] ?? null, source }))
+  if (rows.length) await db.insert(movieChanges).values(rows)
+  return rows.length
+}
+
+// --- FILM HEALTH (admin list) ---
+
+// Postgres regexes, bound as parameters. Keep STABLE_POSTER_RE in sync with lib/poster-url.ts.
+const STABLE_POSTER_RE = String.raw`^https://(image\.tmdb\.org|[^/]+\.public\.blob\.vercel-storage\.com)/`
+/** Scraper noise: doubled titles ("X  X C: R-13"), rating suffixes ("C: G"), years ("(1963)") */
+const DIRTY_TITLE_RE = String.raw`(\s{2}|\sC:\s*\S+$|\(\d{4}\)\s*$)`
+
+/** Data problems the admin list can filter by. Conditions are SQL over `movies`. */
+export const FILM_ISSUES = {
+  no_poster:      { label: 'Sin póster',          where: sql`coalesce(${movies.posterUrl}, '') = ''` },
+  fragile_poster: { label: 'Póster externo',      where: sql`${movies.posterUrl} <> '' and ${movies.posterUrl} !~ ${STABLE_POSTER_RE}` },
+  no_tmdb:        { label: 'Sin TMDB',            where: sql`${movies.tmdbId} is null` },
+  not_enriched:   { label: 'Falta completar TMDB', where: sql`${movies.tmdbId} is not null and ${movies.tmdbSyncedAt} is null` },
+  duplicate:      { label: 'TMDB duplicado',      where: sql`${movies.tmdbId} in (select tmdb_id from movies where tmdb_id is not null group by tmdb_id having count(*) > 1)` },
+  dirty_title:    { label: 'Título sucio',        where: sql`${movies.title} ~ ${DIRTY_TITLE_RE}` },
+  no_synopsis:    { label: 'Sin sinopsis',        where: sql`coalesce(${movies.synopsis}, '') = ''` },
+  no_director:    { label: 'Sin director',        where: sql`coalesce(${movies.director}, '') = ''` },
+  no_duration:    { label: 'Sin duración',        where: sql`${movies.durationMinutes} is null` },
+} satisfies Record<string, { label: string; where: SQL }>
+
+export type FilmIssue = keyof typeof FILM_ISSUES
+export const isFilmIssue = (v: string | undefined): v is FilmIssue => !!v && v in FILM_ISSUES
+
+/** Fields that make a film "complete"; the list shows which ones are missing. */
+export const COMPLETENESS_FIELDS = [
+  ['posterUrl', 'póster'], ['tmdbId', 'TMDB'], ['synopsis', 'sinopsis'], ['director', 'director'],
+  ['durationMinutes', 'duración'], ['originalTitle', 'título original'], ['country', 'país'],
+  ['originalLanguage', 'idioma'], ['releaseDate', 'estreno'], ['genres', 'géneros'],
+] as const
+
+export interface AdminFilmRow {
+  id: number
+  title: string
+  originalTitle: string | null
+  posterUrl: string | null
+  director: string | null
+  durationMinutes: number | null
+  tmdbId: number | null
+  isFeatured: boolean | null
+  releaseDate: string | null
+  screenings: number
+  lastScreening: string | null
+  missing: string[]
+  issues: FilmIssue[]
+}
+
+export async function getAdminFilms(opts: {
+  search?: string
+  issue?: FilmIssue
+  sort?: 'title' | 'recent'
+  limit: number
+  offset: number
+}): Promise<{ rows: AdminFilmRow[]; total: number }> {
+  const where = and(
+    opts.search ? ilike(movies.title, `%${opts.search}%`) : undefined,
+    opts.issue ? FILM_ISSUES[opts.issue].where : undefined,
+  )
+  const stats = db
+    .select({
+      movieId: screenings.movieId,
+      n: sql<number>`count(*)::int`.as('n'),
+      last: sql<string | null>`max(${screenings.date})::text`.as('last'),
+    })
+    .from(screenings)
+    .groupBy(screenings.movieId)
+    .as('stats')
+
+  const issueFlags = Object.fromEntries(
+    Object.entries(FILM_ISSUES).map(([k, v]) => [k, sql<boolean>`(${v.where})`]),
+  ) as Record<FilmIssue, SQL<boolean>>
+
+  const [rows, [{ total }]] = await Promise.all([
+    db
+      .select({ film: movies, screenings: sql<number>`coalesce(${stats.n}, 0)`, lastScreening: stats.last, ...issueFlags })
+      .from(movies)
+      .leftJoin(stats, eq(stats.movieId, movies.id))
+      .where(where)
+      .orderBy(...(opts.sort === 'recent' ? [sql`${stats.last} desc nulls last`, desc(movies.id)] : [asc(movies.title)]))
+      .limit(opts.limit)
+      .offset(opts.offset),
+    db.select({ total: sql<number>`count(*)::int` }).from(movies).where(where),
+  ])
+
+  return {
+    total,
+    rows: rows.map((r) => {
+      const f = r.film
+      return {
+        id: f.id,
+        title: f.title,
+        originalTitle: f.originalTitle,
+        posterUrl: f.posterUrl,
+        director: f.director,
+        durationMinutes: f.durationMinutes,
+        tmdbId: f.tmdbId,
+        isFeatured: f.isFeatured,
+        releaseDate: f.releaseDate,
+        screenings: Number(r.screenings),
+        lastScreening: r.lastScreening,
+        missing: COMPLETENESS_FIELDS.filter(([k]) => {
+          const v = f[k]
+          return v == null || v === '' || (Array.isArray(v) && v.length === 0)
+        }).map(([, label]) => label),
+        issues: (Object.keys(FILM_ISSUES) as FilmIssue[]).filter((k) => r[k]),
+      }
+    }),
+  }
+}
+
+/** How many films have each issue, for the filter chips. */
+export async function getFilmIssueCounts(): Promise<Record<FilmIssue, number> & { all: number }> {
+  const cols = Object.fromEntries(
+    Object.entries(FILM_ISSUES).map(([k, v]) => [k, sql<number>`(count(*) filter (where ${v.where}))::int`]),
+  ) as Record<FilmIssue, SQL<number>>
+  const [row] = await db.select({ all: sql<number>`count(*)::int`, ...cols }).from(movies)
+  return row
 }
 
 export async function deleteMovie(id: number) {
@@ -118,4 +271,13 @@ export async function reassignScreeningsMovie(cinemaId: number, fromMovieId: num
     .returning({ id: screenings.id })
 
   return result.length
+}
+
+export async function getMovieChanges(movieId: number, limit = 20) {
+  return db
+    .select()
+    .from(movieChanges)
+    .where(eq(movieChanges.movieId, movieId))
+    .orderBy(desc(movieChanges.createdAt), desc(movieChanges.id))
+    .limit(limit)
 }
