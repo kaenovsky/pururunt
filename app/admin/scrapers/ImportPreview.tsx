@@ -1,7 +1,7 @@
 'use client'
 import { useState, useTransition } from 'react'
 import type { ImportPlan, ImportPlanMovie, ImportDecisions, ImportResult, MovieOverride } from '@/lib/scraper/import'
-import { confirmImportAction } from './actions'
+import { confirmImportAction, lookupTmdbAction, type TmdbLookup } from './actions'
 
 function Poster({ src, alt }: { src: string | null; alt: string }) {
   if (!src) return <div className="w-12 h-16 rounded bg-neutral-100 border border-neutral-200 shrink-0" />
@@ -25,6 +25,10 @@ export default function ImportPreview({
   )
   const [overrides, setOverrides] = useState<Record<string, MovieOverride>>({})
   const [result, setResult] = useState<ImportResult | null>(null)
+  // Per new movie: result of "Completar desde TMDB" for a hand-entered ID.
+  const [tmdbLookups, setTmdbLookups] = useState<Record<string, TmdbLookup & { id: number }>>({})
+  const [tmdbLoading, setTmdbLoading] = useState<Record<string, boolean>>({})
+  const [tmdbErrors, setTmdbErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
 
   const newMovies = plan.movies.filter((m) => m.status === 'new')
@@ -51,11 +55,15 @@ export default function ImportPreview({
   function confirm() {
     setError(null)
     const decisions: ImportDecisions = {
-      mergeDuplicates: Object.fromEntries(
-        duplicateMovies
+      mergeDuplicates: Object.fromEntries([
+        ...duplicateMovies
           .filter((m) => merge[m.key] && m.duplicateSuggestionId)
-          .map((m) => [m.key, m.duplicateSuggestionId as number])
-      ),
+          .map((m) => [m.key, m.duplicateSuggestionId as number]),
+        ...newMovies
+          .filter((m) => merge[m.key] && tmdbLookups[m.key]?.existing &&
+            (overrides[m.key]?.tmdbId ?? String(m.tmdbId ?? '')) === String(tmdbLookups[m.key].id))
+          .map((m) => [m.key, tmdbLookups[m.key].existing!.id]),
+      ]),
       deleteOrphanIds: Array.from(deleteIds),
       movieOverrides: overrides,
     }
@@ -83,6 +91,46 @@ export default function ImportPreview({
         </button>
       </div>
     )
+  }
+
+  async function completeFromTmdb(m: ImportPlanMovie, idText: string) {
+    const id = parseInt(idText, 10)
+    setTmdbLoading((p) => ({ ...p, [m.key]: true }))
+    setTmdbErrors((p) => ({ ...p, [m.key]: '' }))
+    try {
+      const lookup = await lookupTmdbAction(id)
+      setTmdbLookups((p) => ({ ...p, [m.key]: { ...lookup, id } }))
+      // Default to linking when the movie is already in the DB — that's almost always right.
+      setMerge((p) => ({ ...p, [m.key]: !!lookup.existing }))
+      const d = lookup.details
+      if (!d) {
+        setTmdbErrors((p) => ({ ...p, [m.key]: `No se encontró la película ${id} en TMDB` }))
+        return
+      }
+      // Title and rating stay as the cinema lists them. Duration only fills a gap, since
+      // the cinema's runtime reflects the cut actually shown (same rule as the auto-match).
+      setOverrides((prev) => {
+        const cur = prev[m.key] ?? {}
+        const currentDuration = cur.duration ?? (m.duration != null ? String(m.duration) : '')
+        return {
+          ...prev,
+          [m.key]: {
+            ...cur,
+            director: d.director ?? cur.director ?? m.director ?? '',
+            originalTitle: d.originalTitle ?? cur.originalTitle ?? m.originalTitle ?? '',
+            country: d.country ?? cur.country ?? m.country ?? '',
+            synopsis: d.synopsis ?? cur.synopsis ?? m.synopsis ?? '',
+            posterUrl: d.posterUrl ?? cur.posterUrl ?? m.posterUrl ?? '',
+            voteAverage: d.voteAverage ?? '',
+            duration: currentDuration || (d.runtime != null ? String(d.runtime) : ''),
+          },
+        }
+      })
+    } catch (e) {
+      setTmdbErrors((p) => ({ ...p, [m.key]: e instanceof Error ? e.message : 'Error consultando TMDB' }))
+    } finally {
+      setTmdbLoading((p) => ({ ...p, [m.key]: false }))
+    }
   }
 
   type TextField = Exclude<keyof MovieOverride, 'isFeatured'>
@@ -116,7 +164,7 @@ export default function ImportPreview({
                 {llmNotes?.[m.title] && (
                   <p className="text-xs text-neutral-500 italic">🤖 {llmNotes[m.title]}</p>
                 )}
-                {!m.tmdbId && (
+                {!editableField(m, 'tmdbId', m.tmdbId != null ? String(m.tmdbId) : null) && (
                   <p className="text-xs text-amber-600">
                     ⚠️ No encontrada en TMDB — no pudimos verificar automáticamente si ya existe en la base. Revisá a mano si es una película under/argentina que ya cargaste antes.
                   </p>
@@ -201,16 +249,27 @@ export default function ImportPreview({
                       </div>
                       {(() => {
                         const id = editableField(m, 'tmdbId', m.tmdbId != null ? String(m.tmdbId) : null)
-                        return /^\d+$/.test(id) ? (
-                          <a
-                            href={`https://www.themoviedb.org/movie/${id}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs text-neutral-500 hover:text-neutral-900 underline whitespace-nowrap"
-                          >
-                            Ver en TMDB ↗
-                          </a>
-                        ) : null
+                        if (!/^\d+$/.test(id)) return null
+                        return (
+                          <>
+                            <button
+                              type="button"
+                              disabled={tmdbLoading[m.key]}
+                              onClick={() => completeFromTmdb(m, id)}
+                              className="text-xs font-medium text-neutral-700 bg-neutral-100 hover:bg-neutral-200 px-2 py-1 rounded whitespace-nowrap disabled:opacity-50"
+                            >
+                              {tmdbLoading[m.key] ? 'Buscando…' : 'Completar desde TMDB'}
+                            </button>
+                            <a
+                              href={`https://www.themoviedb.org/movie/${id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs text-neutral-500 hover:text-neutral-900 underline whitespace-nowrap"
+                            >
+                              Ver ↗
+                            </a>
+                          </>
+                        )
                       })()}
                       <div className="w-20 shrink-0">
                         <input
@@ -231,6 +290,33 @@ export default function ImportPreview({
                         Destacada (hero)
                       </label>
                     </div>
+                    {tmdbErrors[m.key] && <p className="text-xs text-red-600">{tmdbErrors[m.key]}</p>}
+                    {(() => {
+                      const lookup = tmdbLookups[m.key]
+                      const existing = lookup?.existing
+                      // Stale once the ID was edited after the lookup.
+                      if (!existing || editableField(m, 'tmdbId', m.tmdbId != null ? String(m.tmdbId) : null) !== String(lookup.id)) return null
+                      return (
+                        <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-md px-2 py-1.5">
+                          <Poster src={existing.posterUrl} alt={existing.title} />
+                          <div className="flex-1 text-xs text-amber-800 space-y-1">
+                            <p>
+                              Ya existe en la base con este TMDB ID: <strong>{existing.title}</strong>{' '}
+                              <a href={`/admin/films/${existing.id}`} target="_blank" rel="noopener noreferrer" className="underline">ver ↗</a>
+                            </p>
+                            <label className="flex items-center gap-1.5">
+                              <input
+                                type="checkbox"
+                                checked={!!merge[m.key]}
+                                onChange={(e) => setMerge((p) => ({ ...p, [m.key]: e.target.checked }))}
+                                className="h-4 w-4 rounded border-neutral-300 accent-neutral-900"
+                              />
+                              Usar la existente en vez de crear una nueva
+                            </label>
+                          </div>
+                        </div>
+                      )
+                    })()}
                   </div>
                 </div>
               </li>

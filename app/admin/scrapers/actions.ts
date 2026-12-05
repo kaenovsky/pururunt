@@ -9,6 +9,10 @@ import { normalizeNewsletterInput } from '@/lib/scraper/email-decode'
 import { buildImportPlan, commitImportPlan } from '@/lib/scraper/import'
 import type { ImportPlan, ImportDecisions, ImportResult } from '@/lib/scraper/import'
 import type { ScrapedMovie } from '@/lib/scraper/types'
+import { fetchTmdbDetails, type TmdbDetails } from '@/lib/scraper/tmdb'
+import { db } from '@/lib/db'
+import { movies } from '@/lib/schema'
+import { eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 
 async function findCinema(nameMatch: string) {
@@ -75,4 +79,21 @@ export async function confirmImportAction(plan: ImportPlan, decisions: ImportDec
   revalidatePath('/')
 
   return result
+}
+
+export interface TmdbLookup {
+  details: TmdbDetails | null
+  existing: { id: number; title: string; posterUrl: string | null } | null
+}
+
+// For a TMDB ID typed in by hand in the import preview: the automatic duplicate check
+// ran when the plan was built, so it never saw this ID.
+export async function lookupTmdbAction(tmdbId: number): Promise<TmdbLookup> {
+  await requireAuth()
+  const [details, [existing]] = await Promise.all([
+    fetchTmdbDetails(tmdbId),
+    db.select({ id: movies.id, title: movies.title, posterUrl: movies.posterUrl })
+      .from(movies).where(eq(movies.tmdbId, tmdbId)).limit(1),
+  ])
+  return { details, existing: existing ?? null }
 }

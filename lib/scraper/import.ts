@@ -387,8 +387,10 @@ export async function commitImportPlan(plan: ImportPlan, decisions: ImportDecisi
         continue
       }
 
+      // Set for 'possible_duplicate' movies the admin confirmed, and for 'new' movies whose
+      // manually entered TMDB ID turned out to match a movie already in the DB.
       const mergeTargetId = decisions.mergeDuplicates[m.key]
-      if (m.status === 'possible_duplicate' && mergeTargetId) {
+      if (mergeTargetId) {
         movieIdByKey.set(m.key, mergeTargetId)
         continue
       }

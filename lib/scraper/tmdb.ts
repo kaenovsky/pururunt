@@ -15,12 +15,20 @@ interface TmdbSearchResponse {
 }
 
 interface TmdbMovieDetails {
+  original_title?: string
+  overview?: string
+  poster_path?: string | null
+  vote_average?: number
   runtime?: number | null
   origin_country?: string[]
   credits?: { crew?: { job?: string; name?: string }[] }
 }
 
 export interface TmdbDetails {
+  originalTitle: string | null
+  synopsis: string | null
+  posterUrl: string | null
+  voteAverage: string | null
   director: string | null
   runtime: number | null
   country: string | null
@@ -47,6 +55,10 @@ export async function fetchTmdbDetails(tmdbId: number): Promise<TmdbDetails | nu
     )]
 
     return {
+      originalTitle: data.original_title ?? null,
+      synopsis: data.overview || null,
+      posterUrl: data.poster_path ? `https://image.tmdb.org/t/p/w500${data.poster_path}` : null,
+      voteAverage: data.vote_average ? String(data.vote_average) : null,
       director: directors.length > 0 ? directors.join(', ') : null,
       runtime: data.runtime || null, // TMDB uses 0 for "unknown"
       country: data.origin_country?.[0] ?? null,
