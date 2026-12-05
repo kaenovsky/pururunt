@@ -111,11 +111,11 @@ export const scrapingLogs = pgTable('scraping_logs', {
 /** A bulk comparison of films against TMDB. Never writes to `movies` until applied. */
 export const enrichmentRuns = pgTable('enrichment_runs', {
   id: serial('id').primaryKey(),
-  /** running → reviewing → applied | cancelled */
+  /** running → reviewing → applied → reverted | cancelled */
   status: varchar('status', { length: 20 }).notNull().default('running'),
   total: integer('total').notNull().default(0),
   processed: integer('processed').notNull().default(0),
-  /** Snapshot taken right before applying, so the run can be undone */
+  /** UNUSED (snapshots were dropped; undo uses movie_changes). Drop in the next migration. */
   backupUrl: text('backup_url'),
   notes: text('notes'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

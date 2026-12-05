@@ -3,11 +3,12 @@ import { put } from '@vercel/blob'
 
 export { isStablePosterUrl } from './poster-url'
 
-// Vercel Blob wrapper. Needs BLOB_READ_WRITE_TOKEN (created with the Blob store
-// in the Vercel dashboard; `vercel env pull` brings it into .env locally).
+// Vercel Blob wrapper, posters only (public store). Needs BLOB_READ_WRITE_TOKEN:
+// sensitive in Vercel (Production/Preview), pasted by hand into local .env.
 //
-//   posters/<movieId>-<suffix>.<ext>   public  — our own poster copies/uploads
-//   snapshots/<timestamp>.json         private — DB snapshots (never public)
+//   posters/<movieId>-<suffix>.<ext>   our own poster copies/uploads
+//
+// DB backups are NOT stored here: use `npm run db:backup` (local pg_dump).
 
 // Server actions on Vercel cap request bodies at ~4.5 MB; keep uploads under that.
 const MAX_POSTER_BYTES = 4 * 1024 * 1024
@@ -52,15 +53,4 @@ export async function mirrorPoster(movieId: number | 'new', sourceUrl: string) {
   const buf = await res.arrayBuffer()
   if (buf.byteLength > MAX_POSTER_BYTES) throw new Error('El póster original pesa más de 4 MB')
   return putPoster(movieId, buf, contentType)
-}
-
-/** Save a JSON snapshot of DB data. Private: only readable with the token. */
-export async function putSnapshot(name: string, data: unknown) {
-  const { url, pathname } = await put(`snapshots/${name}.json`, JSON.stringify(data), {
-    ...auth(),
-    access: 'private',
-    contentType: 'application/json',
-    addRandomSuffix: false,
-  })
-  return { url, pathname }
 }
