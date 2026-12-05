@@ -1,47 +1,66 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import FilterBar from './FilterBar'
 import DaySection from './DaySection'
 import type { Screening } from '@/lib/types'
+import { isScreeningPast, argentinaTodayStr } from '@/lib/screening-time'
+import { groupScreeningsByMovieAndDay, type MovieDayGroup } from '@/lib/group-screenings'
 
 interface HomeClientProps {
   initialScreenings: Screening[];
 }
 
-interface GroupedScreenings {
-  [date: string]: Screening[];
+interface GroupedMovies {
+  [date: string]: MovieDayGroup[];
 }
 
 export default function HomeClient({ initialScreenings }: HomeClientProps) {
 
   const [screenings] = useState<Screening[]>(initialScreenings)
-  
+
   const [selectedCinema, setSelectedCinema] = useState<string>('all')
   const [selectedMovie, setSelectedMovie] = useState<string>('all')
 
-  const uniqueCinemas = useMemo(() => 
-    [...new Set(screenings.map(s => s.cinema))].sort(), 
-  [screenings])
+  // Screenings from today that already started (+1hr grace) shouldn't clutter the
+  // cartelera. The clock is read after mount so the first client render matches the
+  // server HTML (ISR-cached, possibly an hour old) and hydration doesn't mismatch.
+  const [now, setNow] = useState<number | null>(null)
+  useEffect(() => setNow(Date.now()), [])
 
-  const uniqueMovies = useMemo(() => 
-    [...new Set(screenings.map(s => s.title))].sort(), 
-  [screenings])
+  const upcomingScreenings = useMemo(
+    () => now === null ? screenings : screenings.filter(s => !isScreeningPast(s.date, s.time, now)),
+    [screenings, now]
+  )
+
+  const uniqueCinemas = useMemo(() =>
+    [...new Set(upcomingScreenings.map(s => s.cinema))].sort(),
+  [upcomingScreenings])
+
+  const uniqueMovies = useMemo(() =>
+    [...new Set(upcomingScreenings.map(s => s.title))].sort(),
+  [upcomingScreenings])
 
   const filteredScreenings = useMemo(() => {
-    return screenings.filter(s => {
+    return upcomingScreenings.filter(s => {
       const matchCinema = selectedCinema === 'all' || s.cinema === selectedCinema
       const matchMovie = selectedMovie === 'all' || s.title === selectedMovie
       return matchCinema && matchMovie
     })
-  }, [screenings, selectedCinema, selectedMovie])
+  }, [upcomingScreenings, selectedCinema, selectedMovie])
 
-  const groupedScreenings: GroupedScreenings = useMemo(() => {
-    return filteredScreenings.reduce((acc: GroupedScreenings, item) => {
-      if (!acc[item.date]) acc[item.date] = []
-      acc[item.date].push(item)
-      return acc
-    }, {})
+  const groupedScreenings: GroupedMovies = useMemo(() => {
+    const byDate: Record<string, Screening[]> = {}
+    for (const item of filteredScreenings) {
+      if (!byDate[item.date]) byDate[item.date] = []
+      byDate[item.date].push(item)
+    }
+
+    const byDateAndMovie: GroupedMovies = {}
+    for (const date of Object.keys(byDate)) {
+      byDateAndMovie[date] = groupScreeningsByMovieAndDay(byDate[date])
+    }
+    return byDateAndMovie
   }, [filteredScreenings])
 
   const formatDate = (dateString: string) => {
@@ -49,7 +68,7 @@ export default function HomeClient({ initialScreenings }: HomeClientProps) {
     return date.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })
   }
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = argentinaTodayStr();
 
   return (
     <div className="min-h-screen bg-white text-neutral-900 font-sans">    
@@ -72,11 +91,11 @@ export default function HomeClient({ initialScreenings }: HomeClientProps) {
           </div>
         ) : (
           Object.keys(groupedScreenings).sort().map((date) => (
-            <DaySection 
+            <DaySection
               key={date}
               date={date}
               formattedDate={formatDate(date)}
-              screenings={groupedScreenings[date]}
+              movieGroups={groupedScreenings[date]}
               isToday={date === todayStr}
             />
           ))
