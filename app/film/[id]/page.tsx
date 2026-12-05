@@ -5,6 +5,7 @@ import Navbar from '@/app/components/Navbar'
 import Footer from '@/app/components/Footer'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import Poster from '@/app/components/Poster'
 
 export const revalidate = 3600
 
@@ -43,11 +44,7 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
           <aside className="w-full md:w-64 shrink-0 mx-auto md:mx-0">
             <div className="sticky top-24">
               <div className="relative aspect-2/3 rounded-sm overflow-hidden shadow-2xl bg-neutral-100">
-                {movie.poster ? (
-                  <img src={movie.poster} alt={movie.title} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-neutral-50 text-neutral-300">Sin Imagen</div>
-                )}
+                <Poster src={movie.poster} alt={movie.title} className="w-full h-full object-cover" />
               </div>
               
               <div className="mt-6 flex flex-col gap-3 text-sm text-neutral-600">

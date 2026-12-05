@@ -4,6 +4,7 @@ import { Film, ExternalLink, Calendar, MapPin } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Link from 'next/link'
 import type { ArchivedMovie } from '@/lib/types'
+import Poster from '@/app/components/Poster'
 
 interface FilmDetailModalProps {
   film: ArchivedMovie
@@ -32,9 +33,7 @@ export default function FilmDetailModal({ film, isOpen, onClose }: FilmDetailMod
             <div className="flex gap-4 p-5">
               <div className="w-24 shrink-0">
                 <div className="relative aspect-2/3 rounded-sm overflow-hidden bg-neutral-100">
-                  {film.poster && (
-                    <img src={film.poster} alt={film.title} className="w-full h-full object-cover" />
-                  )}
+                  <Poster src={film.poster} alt={film.title} className="w-full h-full object-cover" />
                 </div>
               </div>
 

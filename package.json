@@ -6,12 +6,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:baseline": "node --env-file=.env scripts/db-baseline.mts",
+    "db:backup": "scripts/db-backup.sh"
   },
   "dependencies": {
     "@vercel/analytics": "^1.6.1",
+    "@vercel/blob": "^2.9.0",
     "cheerio": "^1.2.0",
-    "drizzle-kit": "^0.18.1",
     "drizzle-orm": "^0.44.7",
     "framer-motion": "^12.23.25",
     "lucide-react": "^0.554.0",
@@ -29,6 +33,7 @@
     "@types/pg": "^8.15.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^4.1.1",
     "eslint-config-next": "^0.2.4",
     "tailwindcss": "^4",

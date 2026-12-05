@@ -1,6 +1,7 @@
 import { getFeaturedMovies } from '@/lib/db'
 import { Star, Clock, ArrowRight } from 'lucide-react'
 import Link from 'next/link'
+import Poster from '@/app/components/Poster'
 
 export default async function Hero() {
 
@@ -28,9 +29,9 @@ export default async function Hero() {
         <div className="w-32 md:w-48 shrink-0 shadow-[0_0_20px_rgba(255,255,255,0.1)] rounded-sm overflow-hidden border border-white/10 mx-auto md:mx-0">
 
            <Link href={`/film/${movie.id}`}> 
-             <img 
-              src={movie.poster} 
-              alt={movie.title} 
+             <Poster
+              src={movie.poster}
+              alt={movie.title}
               className="w-full h-auto object-cover hover:scale-105 transition-transform duration-500"
             />
            </Link>
