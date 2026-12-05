@@ -10,7 +10,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:baseline": "node --env-file=.env scripts/db-baseline.mts",
-    "db:backup": "scripts/db-backup.sh"
+    "db:backup": "scripts/db-backup.sh",
+    "wrap:generate": "node --env-file=.env scripts/generate-wrap.mts"
   },
   "dependencies": {
     "@vercel/analytics": "^1.6.1",

@@ -1,0 +1,196 @@
+{
+  "year": 2026,
+  "generatedAt": "2026-12-05T20:50:32.641Z",
+  "range": {
+    "from": "2026-01-01",
+    "to": "2026-12-17"
+  },
+  "totals": {
+    "films": 208,
+    "screenings": 5124,
+    "cinemas": 3,
+    "minutes": 567914,
+    "screeningsWithoutDuration": 160
+  },
+  "filmOfYear": {
+    "id": 519,
+    "title": "LOS COLORES DEL TIEMPO",
+    "poster": "https://image.tmdb.org/t/p/w500/22YFO9PqCw22IE1uDah6RRvCd1c.jpg",
+    "director": "Cédric Klapisch",
+    "durationMinutes": 126,
+    "screenings": 151,
+    "cinemas": [
+      "Cacodelphia",
+      "Cine Lorca",
+      "Cosmos UBA"
+    ]
+  },
+  "top": [
+    {
+      "id": 519,
+      "title": "LOS COLORES DEL TIEMPO",
+      "poster": "https://image.tmdb.org/t/p/w500/22YFO9PqCw22IE1uDah6RRvCd1c.jpg",
+      "director": "Cédric Klapisch",
+      "durationMinutes": 126,
+      "screenings": 151,
+      "cinemas": [
+        "Cacodelphia",
+        "Cine Lorca",
+        "Cosmos UBA"
+      ]
+    },
+    {
+      "id": 276,
+      "title": "CALLE MÁLAGA",
+      "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/fWagBXNDk44UaupYtwQOAvDwGiT.jpg",
+      "director": "Maryam Touzani",
+      "durationMinutes": 117,
+      "screenings": 150,
+      "cinemas": [
+        "Cine Lorca",
+        "Cosmos UBA"
+      ]
+    },
+    {
+      "id": 546,
+      "title": "LA INVITACION",
+      "poster": "https://image.tmdb.org/t/p/w500/21JnfyCARiRkms9AZHtTXiZKbIj.jpg",
+      "director": "Olivia Wilde",
+      "durationMinutes": 121,
+      "screenings": 143,
+      "cinemas": [
+        "Cacodelphia",
+        "Cine Lorca",
+        "Cosmos UBA"
+      ]
+    },
+    {
+      "id": 119,
+      "title": "VALOR SENTIMENTAL",
+      "poster": "https://image.tmdb.org/t/p/w500/s4a3hpTmws0mNLEn0BNBRiX5q3g.jpg",
+      "director": null,
+      "durationMinutes": 135,
+      "screenings": 140,
+      "cinemas": [
+        "Cacodelphia",
+        "Cine Lorca",
+        "Cosmos UBA"
+      ]
+    },
+    {
+      "id": 573,
+      "title": "UNA QUINTA EN PORTUGAL",
+      "poster": "https://image.tmdb.org/t/p/w500/yq3HwogoVCxYkWyEd0aCi62ewjY.jpg",
+      "director": "Avelina Prat",
+      "durationMinutes": 114,
+      "screenings": 126,
+      "cinemas": [
+        "Cacodelphia",
+        "Cine Lorca"
+      ]
+    }
+  ],
+  "longest": {
+    "id": 266,
+    "title": "KILL BILL: THE WHOLE BLOODY AFFAIR",
+    "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/3IeoQ60SFtU2sEE0cJWhCoZdypT.jpg",
+    "director": "Quentin Tarantino",
+    "durationMinutes": 278,
+    "screenings": 2,
+    "cinemas": [
+      "Cine Lorca"
+    ]
+  },
+  "cinemas": [
+    {
+      "name": "Cine Lorca",
+      "screenings": 2483,
+      "films": 96
+    },
+    {
+      "name": "Cacodelphia",
+      "screenings": 1362,
+      "films": 137
+    },
+    {
+      "name": "Cosmos UBA",
+      "screenings": 1279,
+      "films": 71
+    }
+  ],
+  "rhythm": {
+    "monthly": [
+      370,
+      507,
+      371,
+      328,
+      404,
+      294,
+      280,
+      490,
+      639,
+      622,
+      587,
+      232
+    ],
+    "busiestDay": {
+      "date": "2026-10-24",
+      "screenings": 28
+    },
+    "topHour": {
+      "hour": 16,
+      "screenings": 913
+    }
+  },
+  "directors": [
+    {
+      "name": "Luis Ortega",
+      "films": [
+        "SIEMPRE ES DE NOCHE",
+        "EL JOCKEY",
+        "CAJA NEGRA",
+        "EL ÁNGEL"
+      ]
+    },
+    {
+      "name": "Jean-Luc Godard",
+      "films": [
+        "SIN ALIENTO",
+        "EL DESPRECIO",
+        "ALPHAVILLE"
+      ]
+    },
+    {
+      "name": "Leonardo Favio",
+      "films": [
+        "NAZARENO CRUZ Y EL LOBO",
+        "SOÑAR SOÑAR",
+        "CRÓNICA DE UN NIÑO SOLO"
+      ]
+    },
+    {
+      "name": "Dag Johan Haugerud",
+      "films": [
+        "SUEÑOS EN OSLO",
+        "LOVE"
+      ]
+    },
+    {
+      "name": "Lucrecia Martel",
+      "films": [
+        "NUESTRA TIERRA",
+        "LA MUJER SIN CABEZA, LUCRECIA MARTEL"
+      ]
+    }
+  ],
+  "countries": null,
+  "languages": null,
+  "genres": null,
+  "decades": null,
+  "coverage": {
+    "country": 16,
+    "language": 0,
+    "genres": 0,
+    "releaseYear": 0
+  }
+}
