@@ -31,7 +31,7 @@ export default function ImportPreview({
   const existingMovies = plan.movies.filter((m) => m.status === 'existing')
   const duplicateMovies = plan.movies.filter((m) => m.status === 'possible_duplicate')
 
-  function setOverride(key: string, field: keyof MovieOverride, value: string) {
+  function setOverride<F extends keyof MovieOverride>(key: string, field: F, value: MovieOverride[F]) {
     setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], [field]: value } }))
   }
 
@@ -85,7 +85,8 @@ export default function ImportPreview({
     )
   }
 
-  function editableField(m: ImportPlanMovie, field: keyof MovieOverride, current: string | null) {
+  type TextField = Exclude<keyof MovieOverride, 'isFeatured'>
+  function editableField(m: ImportPlanMovie, field: TextField, current: string | null) {
     return overrides[m.key]?.[field] ?? current ?? ''
   }
 
@@ -188,6 +189,48 @@ export default function ImportPreview({
                       placeholder="URL del poster"
                       className="form-input w-full text-xs"
                     />
+                    <div className="flex items-center gap-2">
+                      <div className="w-28 shrink-0">
+                        <input
+                          value={editableField(m, 'tmdbId', m.tmdbId != null ? String(m.tmdbId) : null)}
+                          onChange={(e) => setOverride(m.key, 'tmdbId', e.target.value)}
+                          inputMode="numeric"
+                          placeholder="TMDB ID"
+                          className="form-input text-xs"
+                        />
+                      </div>
+                      {(() => {
+                        const id = editableField(m, 'tmdbId', m.tmdbId != null ? String(m.tmdbId) : null)
+                        return /^\d+$/.test(id) ? (
+                          <a
+                            href={`https://www.themoviedb.org/movie/${id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-neutral-500 hover:text-neutral-900 underline whitespace-nowrap"
+                          >
+                            Ver en TMDB ↗
+                          </a>
+                        ) : null
+                      })()}
+                      <div className="w-20 shrink-0">
+                        <input
+                          value={editableField(m, 'voteAverage', m.voteAverage)}
+                          onChange={(e) => setOverride(m.key, 'voteAverage', e.target.value)}
+                          inputMode="decimal"
+                          placeholder="Vote avg"
+                          className="form-input text-xs"
+                        />
+                      </div>
+                      <label className="ml-auto flex items-center gap-1.5 text-xs text-neutral-600 whitespace-nowrap">
+                        <input
+                          type="checkbox"
+                          checked={!!overrides[m.key]?.isFeatured}
+                          onChange={(e) => setOverride(m.key, 'isFeatured', e.target.checked)}
+                          className="h-4 w-4 rounded border-neutral-300 accent-neutral-900"
+                        />
+                        Destacada (hero)
+                      </label>
+                    </div>
                   </div>
                 </div>
               </li>
