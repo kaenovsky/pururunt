@@ -12,7 +12,7 @@ import type { ScrapedMovie } from '@/lib/scraper/types'
 import { fetchTmdbDetails, type TmdbDetails } from '@/lib/scraper/tmdb'
 import { db } from '@/lib/db'
 import { movies } from '@/lib/schema'
-import { eq } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 
 async function findCinema(nameMatch: string) {
@@ -86,14 +86,20 @@ export interface TmdbLookup {
   existing: { id: number; title: string; posterUrl: string | null } | null
 }
 
-// For a TMDB ID typed in by hand in the import preview: the automatic duplicate check
-// ran when the plan was built, so it never saw this ID.
-export async function lookupTmdbAction(tmdbId: number): Promise<TmdbLookup> {
+// For a TMDB ID typed in by hand (import preview, film edit form): fetches its details
+// and whether another movie in the DB already has it. In the import preview the automatic
+// duplicate check ran when the plan was built, so it never saw this ID. `excludeMovieId`
+// keeps the film being edited from matching itself.
+export async function lookupTmdbAction(tmdbId: number, excludeMovieId?: number): Promise<TmdbLookup> {
   await requireAuth()
   const [details, [existing]] = await Promise.all([
     fetchTmdbDetails(tmdbId),
     db.select({ id: movies.id, title: movies.title, posterUrl: movies.posterUrl })
-      .from(movies).where(eq(movies.tmdbId, tmdbId)).limit(1),
+      .from(movies)
+      .where(excludeMovieId != null
+        ? and(eq(movies.tmdbId, tmdbId), ne(movies.id, excludeMovieId))
+        : eq(movies.tmdbId, tmdbId))
+      .limit(1),
   ])
   return { details, existing: existing ?? null }
 }
