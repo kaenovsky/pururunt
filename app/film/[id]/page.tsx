@@ -1,4 +1,5 @@
 import { getMovieById, getScreenings } from '@/lib/db'
+import { isScreeningPast } from '@/lib/screening-time'
 import { Clock, Star, Calendar, MapPin, ArrowLeft } from 'lucide-react'
 import Navbar from '@/app/components/Navbar'
 import Footer from '@/app/components/Footer'
@@ -9,13 +10,15 @@ export const revalidate = 3600
 
 export default async function MoviePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  
-  const [movie, screenings] = await Promise.all([
+
+  const [movie, allScreenings] = await Promise.all([
     getMovieById(id),
     getScreenings({ movieId: Number(id) })
   ])
 
   if (!movie) notFound()
+
+  const screenings = allScreenings.filter((s) => !isScreeningPast(s.date, s.time))
 
   const formatDate = (dateString: string) => {
     const date = new Date(`${dateString}T12:00:00`)
