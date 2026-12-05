@@ -26,6 +26,9 @@ export interface CreateMovieInput {
 
 export type AdminFilm = typeof movies.$inferSelect
 
+/** The db itself or a transaction handle. */
+export type DbExecutor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]
+
 export async function getAdminFilmById(id: number): Promise<AdminFilm | null> {
   const [row] = await db.select().from(movies).where(eq(movies.id, id)).limit(1)
   return row ?? null
@@ -50,17 +53,46 @@ const AUDITED_FIELDS = [
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 
+/**
+ * Coerces a value read back from a jsonb column (movie_changes.old_value/new_value)
+ * to the movies column's type. Needed because Drizzle JSON.parses jsonb strings a
+ * second time: "8.0" comes back as 8, "1917" as 1917.
+ */
+export function coerceFieldValue(field: string, v: unknown): unknown {
+  if (v == null) return null
+  switch (field) {
+    case 'durationMinutes':
+    case 'tmdbId':
+      return v !== '' && Number.isFinite(Number(v)) ? Number(v) : null
+    case 'isFeatured':
+      return v === true || v === 'true'
+    case 'genres':
+      return Array.isArray(v) ? v.map(String) : String(v).split(',').map((g) => g.trim()).filter(Boolean)
+    default:
+      return String(v)
+  }
+}
+
+/** Type-aware equality between a movies column value and a logged jsonb value. */
+export function sameFieldValue(field: string, a: unknown, b: unknown) {
+  const ca = coerceFieldValue(field, a)
+  const cb = coerceFieldValue(field, b)
+  if (field === 'voteAverage' && ca != null && cb != null) return Number(ca) === Number(cb)
+  return same(ca, cb)
+}
+
 /** Records every audited field that differs between `before` and `after` in movie_changes. */
 export async function recordMovieChanges(
   before: AdminFilm,
   after: AdminFilm,
   source: 'manual' | 'tmdb_run' | 'merge' | 'revert',
   runId?: number,
+  exec: DbExecutor = db,
 ) {
   const rows = AUDITED_FIELDS
     .filter((f) => !same(before[f], after[f]))
     .map((f) => ({ movieId: after.id, runId: runId ?? null, field: f, oldValue: before[f] ?? null, newValue: after[f] ?? null, source }))
-  if (rows.length) await db.insert(movieChanges).values(rows)
+  if (rows.length) await exec.insert(movieChanges).values(rows)
   return rows.length
 }
 

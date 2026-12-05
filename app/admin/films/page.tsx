@@ -1,7 +1,7 @@
 import { getAdminFilms, getFilmIssueCounts, FILM_ISSUES, COMPLETENESS_FIELDS, isFilmIssue, type FilmIssue } from '@/lib/admin-db'
 import Link from 'next/link'
 import { deleteFilmAction } from './actions'
-import { Pencil, Plus, Search, Star } from 'lucide-react'
+import { Pencil, Plus, Search, Sparkles, Star } from 'lucide-react'
 import DeleteButton from '@/app/admin/components/DeleteButton'
 import Poster from '@/app/components/Poster'
 
@@ -37,12 +37,20 @@ export default async function AdminFilmsPage({ searchParams }: { searchParams: P
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-neutral-900">Films</h1>
-        <Link
-          href="/admin/films/new"
-          className="inline-flex items-center gap-2 bg-neutral-900 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-neutral-700 transition-colors"
-        >
-          <Plus size={16} /> Add film
-        </Link>
+        <div className="flex gap-2">
+          <Link
+            href="/admin/films/runs"
+            className="inline-flex items-center gap-2 border border-neutral-300 bg-white text-neutral-800 px-4 py-2 rounded-md text-sm font-medium hover:bg-neutral-50 transition-colors"
+          >
+            <Sparkles size={16} /> Corrida TMDB
+          </Link>
+          <Link
+            href="/admin/films/new"
+            className="inline-flex items-center gap-2 bg-neutral-900 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-neutral-700 transition-colors"
+          >
+            <Plus size={16} /> Add film
+          </Link>
+        </div>
       </div>
 
       {/* Issue filters */}
