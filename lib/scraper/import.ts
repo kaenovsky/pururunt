@@ -69,6 +69,11 @@ export interface MovieOverride {
   originalTitle?: string
   country?: string
   duration?: string
+  // Strings because they come straight from text inputs; an empty string clears the
+  // value (e.g. TMDB auto-matched the wrong film), unlike the fields above.
+  tmdbId?: string
+  voteAverage?: string
+  isFeatured?: boolean
 }
 
 export interface ImportDecisions {
@@ -354,6 +359,9 @@ export async function commitImportPlan(plan: ImportPlan, decisions: ImportDecisi
       const originalTitle = override?.originalTitle ?? m.originalTitle
       const country = override?.country ?? m.country
       const duration = override?.duration ? parseInt(override.duration, 10) || m.duration : m.duration
+      const tmdbId = override?.tmdbId !== undefined ? parseInt(override.tmdbId, 10) || null : m.tmdbId
+      const voteAverage = override?.voteAverage !== undefined ? override.voteAverage.trim() || null : m.voteAverage
+      const isFeatured = override?.isFeatured ?? false
 
       if (m.status === 'existing') {
         movieIdByKey.set(m.key, m.matchedMovieId!)
@@ -379,8 +387,10 @@ export async function commitImportPlan(plan: ImportPlan, decisions: ImportDecisi
         continue
       }
 
+      // Set for 'possible_duplicate' movies the admin confirmed, and for 'new' movies whose
+      // manually entered TMDB ID turned out to match a movie already in the DB.
       const mergeTargetId = decisions.mergeDuplicates[m.key]
-      if (m.status === 'possible_duplicate' && mergeTargetId) {
+      if (mergeTargetId) {
         movieIdByKey.set(m.key, mergeTargetId)
         continue
       }
@@ -391,11 +401,12 @@ export async function commitImportPlan(plan: ImportPlan, decisions: ImportDecisi
         durationMinutes: duration,
         synopsis,
         posterUrl,
-        tmdbId: m.tmdbId,
-        voteAverage: m.voteAverage,
+        tmdbId,
+        voteAverage,
         originalTitle,
         director,
         country,
+        isFeatured,
         manualEdit: false,
       }).returning({ id: movies.id })
       movieIdByKey.set(m.key, created.id)
