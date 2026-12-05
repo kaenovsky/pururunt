@@ -15,6 +15,7 @@ interface TmdbSearchResponse {
 }
 
 interface TmdbMovieDetails {
+  title?: string
   original_title?: string
   overview?: string
   poster_path?: string | null
@@ -25,6 +26,7 @@ interface TmdbMovieDetails {
 }
 
 export interface TmdbDetails {
+  title: string | null
   originalTitle: string | null
   synopsis: string | null
   posterUrl: string | null
@@ -55,6 +57,7 @@ export async function fetchTmdbDetails(tmdbId: number): Promise<TmdbDetails | nu
     )]
 
     return {
+      title: data.title || null,
       originalTitle: data.original_title ?? null,
       synopsis: data.overview || null,
       posterUrl: data.poster_path ? `https://image.tmdb.org/t/p/w500${data.poster_path}` : null,
