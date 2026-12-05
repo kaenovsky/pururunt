@@ -21,10 +21,16 @@ export function isStorageConfigured() {
   return !!process.env.BLOB_READ_WRITE_TOKEN
 }
 
+// Always pass the read-write token explicitly. Otherwise the SDK prefers OIDC
+// whenever VERCEL_OIDC_TOKEN (from `vercel env pull`) and BLOB_STORE_ID are both
+// set, and the store's OIDC connection isn't enabled for Development.
+const auth = () => ({ token: process.env.BLOB_READ_WRITE_TOKEN })
+
 async function putPoster(movieId: number | 'new', body: Blob | ArrayBuffer, contentType: string) {
   const ext = POSTER_TYPES[contentType]
   if (!ext) throw new Error(`Formato no soportado: ${contentType}`)
   const { url } = await put(`posters/${movieId}.${ext}`, body, {
+    ...auth(),
     access: 'public',
     contentType,
     addRandomSuffix: true, // new URL per upload, so caches never serve a stale poster
@@ -51,6 +57,7 @@ export async function mirrorPoster(movieId: number | 'new', sourceUrl: string) {
 /** Save a JSON snapshot of DB data. Private: only readable with the token. */
 export async function putSnapshot(name: string, data: unknown) {
   const { url, pathname } = await put(`snapshots/${name}.json`, JSON.stringify(data), {
+    ...auth(),
     access: 'private',
     contentType: 'application/json',
     addRandomSuffix: false,

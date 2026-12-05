@@ -62,9 +62,9 @@ export async function updateFilmAction(id: number, formData: FormData) {
 export async function deleteFilmAction(id: number) {
   await requireAuth()
   await deleteMovie(id)
+  // No redirect: called from the list, which re-renders in place (keeps filters/page).
   revalidatePath('/admin/films')
   revalidatePath('/')
-  redirect('/admin/films')
 }
 
 // --- Form helpers (called from the client) ---

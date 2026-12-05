@@ -76,7 +76,13 @@ export const FILM_ISSUES = {
   no_poster:      { label: 'Sin póster',          where: sql`coalesce(${movies.posterUrl}, '') = ''` },
   fragile_poster: { label: 'Póster externo',      where: sql`${movies.posterUrl} <> '' and ${movies.posterUrl} !~ ${STABLE_POSTER_RE}` },
   no_tmdb:        { label: 'Sin TMDB',            where: sql`${movies.tmdbId} is null` },
-  not_enriched:   { label: 'Falta completar TMDB', where: sql`${movies.tmdbId} is not null and ${movies.tmdbSyncedAt} is null` },
+  // Has a TMDB id, was never compared, and is still missing TMDB-only data.
+  // Films completed by hand don't count, even if never compared.
+  not_enriched:   {
+    label: 'Falta completar TMDB',
+    where: sql`${movies.tmdbId} is not null and ${movies.tmdbSyncedAt} is null and (
+      ${movies.originalLanguage} is null or ${movies.releaseDate} is null or coalesce(cardinality(${movies.genres}), 0) = 0)`,
+  },
   duplicate:      { label: 'TMDB duplicado',      where: sql`${movies.tmdbId} in (select tmdb_id from movies where tmdb_id is not null group by tmdb_id having count(*) > 1)` },
   dirty_title:    { label: 'Título sucio',        where: sql`${movies.title} ~ ${DIRTY_TITLE_RE}` },
   no_synopsis:    { label: 'Sin sinopsis',        where: sql`coalesce(${movies.synopsis}, '') = ''` },

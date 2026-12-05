@@ -89,6 +89,9 @@ export default function TmdbPanel({ filmId, initialTmdbId, title, getField, setF
   const [busy, setBusy] = useState<'search' | 'compare' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [applied, setApplied] = useState<number | null>(null)
+  // Controlled on purpose: an uncontrolled hidden input written via the DOM gets
+  // reset by React on the next render, so tmdb_synced_at was never saved.
+  const [synced, setSynced] = useState(false)
 
   const validId = /^\d+$/.test(tmdbIdText.trim())
 
@@ -109,6 +112,7 @@ export default function TmdbPanel({ filmId, initialTmdbId, title, getField, setF
     setBusy('compare')
     setError(null)
     setApplied(null)
+    setSynced(false)
     try {
       const result = await lookupTmdbAction(id, filmId)
       setLookup({ ...result, id })
@@ -156,7 +160,7 @@ export default function TmdbPanel({ filmId, initialTmdbId, title, getField, setF
 
   function apply() {
     for (const r of rows) if (selected.has(r.name)) setField(r.name, r.proposed)
-    setField('tmdbSynced', '1')
+    setSynced(true)
     setApplied(selected.size)
     setRows([])
   }
@@ -166,7 +170,7 @@ export default function TmdbPanel({ filmId, initialTmdbId, title, getField, setF
 
   return (
     <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4 space-y-4">
-      <input type="hidden" name="tmdbSynced" defaultValue="" />
+      <input type="hidden" name="tmdbSynced" value={synced ? '1' : ''} />
 
       {/* ID + compare */}
       <div>

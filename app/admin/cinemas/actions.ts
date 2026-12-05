@@ -41,8 +41,8 @@ export async function updateCinemaAction(id: number, formData: FormData) {
 export async function deleteCinemaAction(id: number) {
   await requireAuth()
   await deleteCinema(id)
+  // No redirect: called from the list, which re-renders in place.
   revalidatePath('/admin/cinemas')
-  redirect('/admin/cinemas')
 }
 
 export async function addRoomAction(cinemaId: number, formData: FormData) {
