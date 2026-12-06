@@ -333,7 +333,7 @@ const Languages: Slide = ({ data }) => {
         ))}
       </div>
       <Rise delay={1.2} className="mt-10">
-        <p className="text-white/60 text-sm">Pelis por idioma original.</p>
+        <p className="text-white/60 text-sm">Según el idioma original de cada film.</p>
       </Rise>
     </Frame>
   )
@@ -362,7 +362,7 @@ const Countries: Slide = ({ data }) => {
         <span className="text-8xl leading-none">{flag(first.code) || '🌍'}</span>
         <div>
           <p className="text-3xl font-black tracking-tight leading-tight">{first.name}</p>
-          <p className="text-blue-300 font-black text-xl">{fmt(first.count)} pelis</p>
+          <p className="text-blue-300 font-black text-xl">{fmt(first.count)} películas</p>
         </div>
       </motion.div>
       <div className="grid grid-cols-2 gap-3 mt-8">
@@ -372,7 +372,7 @@ const Countries: Slide = ({ data }) => {
               <span className="text-4xl leading-none">{flag(c.code) || '🌍'}</span>
               <div className="min-w-0">
                 <p className="font-bold text-sm leading-tight truncate">{c.name}</p>
-                <p className="text-xs text-white/60 tabular-nums">{fmt(c.count)} pelis</p>
+                <p className="text-xs text-white/60 tabular-nums">{fmt(c.count)} films</p>
               </div>
             </div>
           </Rise>
@@ -405,7 +405,7 @@ const Genres: Slide = ({ data }) => {
         <Kicker>Lo que más se vio</Kicker>
         {first && (
           <h2 className="text-3xl font-black tracking-tight leading-tight">
-            Ganó el <span className="text-yellow-300">{first.name.toLowerCase()}</span>
+            Quiero <span className="text-yellow-300">{first.name.toLowerCase()}</span>
           </h2>
         )}
       </Rise>
@@ -436,7 +436,7 @@ const Genres: Slide = ({ data }) => {
         ))}
       </div>
       <Rise delay={1.5} className="mt-5">
-        <p className="text-xs text-white/40">Pelis por género (una peli puede tener más de uno).</p>
+        <p className="text-xs text-white/40">Una película puede tener más de un género.</p>
       </Rise>
     </Frame>
   )
@@ -451,7 +451,7 @@ const Decades: Slide = ({ data }) => {
       <Rise>
         <Kicker>Cine de todas las épocas</Kicker>
         <h2 className="text-3xl font-black tracking-tight leading-tight mb-2">
-          {fmt(olderTotal)} pelis de otras décadas
+          {fmt(olderTotal)} largos de otras décadas
         </h2>
         <p className="text-white/60 mb-6">
           además de {fmt(dec.currentDecade.count)} de los {dec.currentDecade.name.replace(/s$/, '')}s
@@ -621,7 +621,7 @@ const Directors: Slide = ({ data }) => (
             <div className="flex-1 min-w-0">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="font-black leading-tight">{d.name}</p>
-                <p className="text-xs text-indigo-300 font-bold shrink-0">{d.films.length} pelis</p>
+                <p className="text-xs text-indigo-300 font-bold shrink-0">{d.films.length} films</p>
               </div>
               <div className="flex flex-wrap gap-1 mt-1.5">
                 {d.films.map((f) => (
