@@ -14,8 +14,8 @@ export default async function Home() {
 
   return (
     <>
-      <Navbar />
       {showWrapBanner && <WrapBanner />}
+      <Navbar />
       <Hero />      
       <HomeClient initialScreenings={screenings} />
       <Footer />

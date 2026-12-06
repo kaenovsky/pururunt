@@ -1,26 +1,26 @@
 import Link from 'next/link'
 
-/** Featured announcement for the yearly wrap, shown above the hero on the home page. */
+/** Slim announcement bar for the yearly wrap, above the navbar on the home page. */
 export default function WrapBanner() {
   return (
-    <div className="relative overflow-hidden bg-zinc-950 text-white border-b border-amber-900/40">
+    <div className="relative overflow-hidden bg-zinc-950 text-white border-b border-white/10">
       <div
-        className="absolute inset-0 opacity-80"
+        className="absolute inset-0 opacity-70"
         style={{
           background:
-            'radial-gradient(60% 140% at 0% 50%, #D9770699 0%, transparent 70%), radial-gradient(50% 140% at 100% 50%, #7C3AED77 0%, transparent 70%)',
+            'radial-gradient(50% 220% at 20% 50%, #D9770677 0%, transparent 70%), radial-gradient(40% 220% at 85% 50%, #7C3AED66 0%, transparent 70%)',
         }}
       />
-      <div className="relative max-w-7xl mx-auto px-4 py-4 md:py-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-        <p className="font-black text-xl md:text-3xl tracking-tight leading-none">wrapcito 2026</p>
+      <p className="relative max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm">
+        <span className="font-bold tracking-tight">wrapcito 2026</span>
         <Link
           href="/wrap"
-          className="group shrink-0 inline-flex items-center gap-2 rounded-md bg-white text-black text-base md:text-lg font-bold px-5 md:px-6 py-2 md:py-2.5 transition-colors hover:bg-amber-200"
+          className="group inline-flex items-center gap-1.5 text-white/90 underline underline-offset-4 decoration-white/40 hover:text-amber-200 hover:decoration-amber-200 transition-colors"
         >
-          <span className="text-xl md:text-2xl transition-transform duration-500 group-hover:rotate-12" aria-hidden>🌯</span>
+          <span aria-hidden className="no-underline inline-block transition-transform duration-500 group-hover:rotate-12">🌯</span>
           Ver el wrap
         </Link>
-      </div>
+      </p>
     </div>
   )
 }
