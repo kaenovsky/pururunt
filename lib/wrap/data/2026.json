@@ -1,6 +1,6 @@
 {
   "year": 2026,
-  "generatedAt": "2026-12-06T01:17:44.995Z",
+  "generatedAt": "2026-12-06T01:25:26.947Z",
   "range": {
     "from": "2026-01-01",
     "to": "2026-12-17"
@@ -25,7 +25,8 @@
     "screenings": 101,
     "cinemas": [
       "Cacodelphia",
-      "Cine Lorca"
+      "Cine Lorca",
+      "Cosmos UBA"
     ],
     "editorial": true,
     "directorPhoto": "https://image.tmdb.org/t/p/w500/xuAIuYSmsUzKlUMBFGVZaWsY3DZ.jpg"
@@ -175,7 +176,8 @@
         "EL JOCKEY",
         "CAJA NEGRA",
         "EL ÁNGEL"
-      ]
+      ],
+      "photo": "https://image.tmdb.org/t/p/w185/h3HwOm9QwkusqUrImb8kQJsGTiN.jpg"
     },
     {
       "name": "Dag Johan Haugerud",
@@ -183,7 +185,8 @@
         "SUEÑOS EN OSLO",
         "LOVE",
         "SEX"
-      ]
+      ],
+      "photo": "https://image.tmdb.org/t/p/w185/zOX6yQF2VLyeXZCPh6rhvpMdDPx.jpg"
     },
     {
       "name": "Jean-Luc Godard",
@@ -191,7 +194,8 @@
         "SIN ALIENTO",
         "EL DESPRECIO",
         "ALPHAVILLE"
-      ]
+      ],
+      "photo": "https://image.tmdb.org/t/p/w185/zP5EDY5MstfkdBmPXNCj8Y6v5KR.jpg"
     },
     {
       "name": "Leonardo Favio",
@@ -199,14 +203,16 @@
         "NAZARENO CRUZ Y EL LOBO",
         "SOÑAR SOÑAR",
         "CRÓNICA DE UN NIÑO SOLO"
-      ]
+      ],
+      "photo": "https://image.tmdb.org/t/p/w185/4GyTWf8wbAWIG7QXXFvioRBd8Qi.jpg"
     },
     {
       "name": "Juan Cabral",
       "films": [
         "EL PARTIDO",
         "RISA Y LA CABINA DEL VIENTO"
-      ]
+      ],
+      "photo": "https://image.tmdb.org/t/p/w185/oumpP5uCV3A5OkrpXBWwXALH9Zg.jpg"
     }
   ],
   "countries": [
@@ -330,7 +336,62 @@
         "Cosmos UBA"
       ],
       "year": 1953
-    }
+    },
+    "veterans": [
+      {
+        "id": 137,
+        "title": "SIN ALIENTO",
+        "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/iqnXXdyVKPuMngJDuHLYQGq60AN.jpg",
+        "director": "Jean-Luc Godard",
+        "durationMinutes": 90,
+        "genres": [
+          "Drama",
+          "Crimen"
+        ],
+        "screenings": 82,
+        "cinemas": [
+          "Cacodelphia",
+          "Cine Lorca",
+          "Cosmos UBA"
+        ],
+        "year": 1960
+      },
+      {
+        "id": 374,
+        "title": "EL DESPRECIO",
+        "poster": "https://image.tmdb.org/t/p/w500/1sEmVmmQhPfFFdoZWZaMDehCZZ5.jpg",
+        "director": "Jean-Luc Godard",
+        "durationMinutes": 103,
+        "genres": [
+          "Drama",
+          "Romance"
+        ],
+        "screenings": 44,
+        "cinemas": [
+          "Cacodelphia",
+          "Cine Lorca",
+          "Cosmos UBA"
+        ],
+        "year": 1963
+      },
+      {
+        "id": 508,
+        "title": "ALPHAVILLE",
+        "poster": "https://image.tmdb.org/t/p/w500/ymE2nnxd1XH9yMaHG1EWVHOZ1b1.jpg",
+        "director": "Jean-Luc Godard",
+        "durationMinutes": 99,
+        "genres": [
+          "Drama",
+          "Ciencia ficción"
+        ],
+        "screenings": 17,
+        "cinemas": [
+          "Cacodelphia",
+          "Cosmos UBA"
+        ],
+        "year": 1965
+      }
+    ]
   },
   "classics": {
     "total": 19,

@@ -51,7 +51,7 @@ export interface WrapData {
     topHour: { hour: number; screenings: number }
   }
 
-  directors: { name: string; films: string[] }[]
+  directors: { name: string; films: string[]; photo?: string | null }[]
 
   // Enrichment-dependent sections. Each is null when the DB doesn't have
   // enough coverage yet (see COVERAGE_THRESHOLD in the generator script).
@@ -59,7 +59,13 @@ export interface WrapData {
   languages: WrapCount[] | null
   genres: WrapCount[] | null
   /** Decades before the current one (which is reported apart, it dwarfs the rest) */
-  decades: { decades: WrapCount[]; currentDecade: WrapCount; oldest: WrapFilm & { year: number } } | null
+  decades: {
+    decades: WrapCount[]
+    currentDecade: WrapCount
+    oldest: WrapFilm & { year: number }
+    /** The next oldest films after `oldest` */
+    veterans?: (WrapFilm & { year: number })[]
+  } | null
   /** Films at least 25 years old, most screened first */
   classics: { total: number; top: (WrapFilm & { year: number })[] } | null
 

@@ -18,8 +18,9 @@ import { toCountryCode, formatCountry } from '../lib/country.ts'
 const COVERAGE_THRESHOLD = 0.6
 
 /** Editorial picks per year (the data alone would pick the most screened film). */
-const EDITORIAL: Record<number, { filmOfYearTmdbId?: number }> = {
-  2026: { filmOfYearTmdbId: 1368337 }, // La Odisea (Nolan)
+const EDITORIAL: Record<number, { filmOfYearTmdbId?: number; filmOfYearExtraCinemas?: string[] }> = {
+  // La Odisea (Nolan). Cosmos also showed it but the scraper didn't catch those screenings.
+  2026: { filmOfYearTmdbId: 1368337, filmOfYearExtraCinemas: ['Cosmos UBA'] },
 }
 
 /** Films at least this old count as classics. */
@@ -198,17 +199,54 @@ const [topHour, topHourCount] = maxEntry(perHour)
 
 // ── Directors ──────────────────────────────────────────────────────────────
 
-const directorMap = new Map<string, string[]>()
+const directorMap = new Map<string, { titles: string[]; tmdbIds: number[] }>()
 for (const f of byScreenings) {
   for (const name of (f.row.director ?? '').split(',').map((s) => s.trim()).filter(Boolean)) {
-    directorMap.set(name, [...(directorMap.get(name) ?? []), f.row.title.trim()])
+    const d = directorMap.get(name) ?? { titles: [], tmdbIds: [] }
+    d.titles.push(f.row.title.trim())
+    if (f.row.tmdb_id) d.tmdbIds.push(f.row.tmdb_id)
+    directorMap.set(name, d)
   }
 }
-const directors = [...directorMap.entries()]
-  .filter(([, titles]) => titles.length > 1)
-  .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+const topDirectors = [...directorMap.entries()]
+  .filter(([, d]) => d.titles.length > 1)
+  .sort((a, b) => b[1].titles.length - a[1].titles.length || a[0].localeCompare(b[0]))
   .slice(0, 5)
-  .map(([name, titles]) => ({ name, films: titles }))
+
+// ── TMDB portraits ─────────────────────────────────────────────────────────
+
+type Crew = { name?: string; job?: string; profile_path?: string | null }
+const creditsCache = new Map<number, Crew[]>()
+async function crew(tmdbId: number): Promise<Crew[]> {
+  const key = process.env.TMDB_API_KEY
+  if (!key) return []
+  if (!creditsCache.has(tmdbId)) {
+    try {
+      const res = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}/credits?api_key=${key}`)
+      creditsCache.set(tmdbId, res.ok ? (((await res.json()) as { crew?: Crew[] }).crew ?? []) : [])
+    } catch {
+      creditsCache.set(tmdbId, [])
+    }
+  }
+  return creditsCache.get(tmdbId)!
+}
+const strip = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+const profile = (path: string | null | undefined) => (path ? `https://image.tmdb.org/t/p/w185${path}` : null)
+
+/** Photo of a director, looked up in the credits of one of their films. */
+async function directorPortrait(name: string, tmdbIds: number[]): Promise<string | null> {
+  for (const id of tmdbIds) {
+    const directors = (await crew(id)).filter((c) => c.job === 'Director')
+    const match = directors.find((c) => c.name && strip(c.name) === strip(name))
+      ?? (directors.length === 1 ? directors[0] : undefined)
+    if (match?.profile_path) return profile(match.profile_path)
+  }
+  return null
+}
+
+const directors = await Promise.all(topDirectors.map(async ([name, d]) => ({
+  name, films: d.titles, photo: await directorPortrait(name, d.tmdbIds),
+})))
 
 // ── Enrichment-dependent sections ──────────────────────────────────────────
 
@@ -273,19 +311,11 @@ const pickedFilm = editorial.filmOfYearTmdbId
 if (editorial.filmOfYearTmdbId && !pickedFilm) console.warn(`  ⚠ Editorial film ${editorial.filmOfYearTmdbId} has no screenings in ${year}; using the most screened`)
 const filmOfYear = pickedFilm ?? byScreenings[0]
 
-/** Director portrait from TMDB (profile photo), for the film of the year. */
+/** Director portrait from TMDB (larger size), for the film of the year. */
 async function directorPhoto(tmdbId: number | null): Promise<string | null> {
-  const key = process.env.TMDB_API_KEY
-  if (!tmdbId || !key) return null
-  try {
-    const res = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}/credits?api_key=${key}`)
-    if (!res.ok) return null
-    const credits = (await res.json()) as { crew?: { job?: string; profile_path?: string | null }[] }
-    const path = credits.crew?.find((c) => c.job === 'Director' && c.profile_path)?.profile_path
-    return path ? `https://image.tmdb.org/t/p/w500${path}` : null
-  } catch {
-    return null
-  }
+  if (!tmdbId) return null
+  const path = (await crew(tmdbId)).find((c) => c.job === 'Director' && c.profile_path)?.profile_path
+  return path ? `https://image.tmdb.org/t/p/w500${path}` : null
 }
 
 // ── Output ─────────────────────────────────────────────────────────────────
@@ -306,6 +336,7 @@ const data: WrapData = {
   },
   filmOfYear: {
     ...toWrapFilm(filmOfYear),
+    cinemas: [...new Set([...toWrapFilm(filmOfYear).cinemas, ...(pickedFilm ? editorial.filmOfYearExtraCinemas ?? [] : [])])].sort(),
     editorial: !!pickedFilm,
     directorPhoto: await directorPhoto(filmOfYear.row.tmdb_id),
   },
@@ -327,6 +358,8 @@ const data: WrapData = {
         decades: decadeTally.counts,
         currentDecade: { name: `${currentDecade}s`, count: withYear.length - older.length },
         oldest: { ...toWrapFilm(oldest), year: oldest.row.release_year! },
+        veterans: [...withYear].sort((a, b) => a.row.release_year! - b.row.release_year!).slice(1, 4)
+          .map((f) => ({ ...toWrapFilm(f), year: f.row.release_year! })),
       }
       : null,
   classics: classics.length

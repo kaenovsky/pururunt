@@ -108,7 +108,7 @@ const Intro: Slide = ({ data }) => (
         animate={{ rotate: [0, -8, 8, -4, 0] }}
         transition={{ delay: 0.6, duration: 1.2 }}
       >
-        💡
+        🌯
       </motion.div>
     </Rise>
     <Rise delay={0.2}>
@@ -198,8 +198,8 @@ const FilmOfYear: Slide = ({ data }) => {
             <motion.div
               role="img"
               aria-label={film.director ?? ''}
-              // Portraits are 2:3 with the face in the upper third: zoom a bit and center it.
-              style={{ backgroundImage: `url(${film.directorPhoto})`, backgroundSize: '125%', backgroundPosition: '50% 28%' }}
+              // Portraits are 2:3 with the face in the upper third: fit the width and center the face.
+              style={{ backgroundImage: `url(${film.directorPhoto})`, backgroundSize: '100%', backgroundPosition: '50% 18%' }}
               className="absolute -bottom-6 -right-10 w-24 h-24 rounded-full bg-no-repeat border-4 border-zinc-950 shadow-2xl"
               initial={{ opacity: 0, scale: 0.6 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -387,41 +387,58 @@ const Genres: Slide = ({ data }) => {
   const colors = ['#FACC15', '#FB923C', '#F472B6', '#A78BFA', '#34D399']
   const sum = items.reduce((a, g) => a + g.count, 0) || 1
   const [first] = items
+  // Donut: one circle per genre, offset by the share of the ones before it.
+  const r = 40
+  const C = 2 * Math.PI * r
+  let acc = 0
+  const arcs = items.map((g, i) => {
+    const share = g.count / sum
+    const arc = { g, color: colors[i % colors.length], len: share * C, offset: -acc * C, i }
+    acc += share
+    return arc
+  })
   return (
     <Frame glow="#CA8A04">
       <Rise>
         <Kicker>Lo que más se vio</Kicker>
-        {first && (
-          <h2 className="text-4xl font-black tracking-tight leading-tight">
-            Ganó el <span className="text-yellow-300">{first.name.toLowerCase()}</span>
-          </h2>
-        )}
-        <p className="text-white/60 mt-1">{fmt(first?.count ?? 0)} de {fmt(data.totals.films)} pelis</p>
       </Rise>
-      <div className="flex h-10 w-full rounded-full overflow-hidden mt-8">
-        {items.map((g, i) => (
-          <motion.div
-            key={g.name}
-            style={{ background: colors[i % colors.length] }}
-            initial={{ width: 0 }}
-            animate={{ width: `${(g.count / sum) * 100}%` }}
-            transition={{ delay: 0.3 + i * 0.12, duration: 0.7, ease: 'easeOut' }}
-          />
-        ))}
+      <div className="relative w-56 h-56 mx-auto mt-2">
+        <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
+          {arcs.map((a) => (
+            <motion.circle
+              key={a.g.name}
+              cx="50" cy="50" r={r}
+              fill="none"
+              stroke={a.color}
+              strokeWidth="16"
+              strokeDashoffset={a.offset}
+              initial={{ strokeDasharray: `0 ${C}` }}
+              animate={{ strokeDasharray: `${Math.max(a.len - 0.6, 0)} ${C}` }}
+              transition={{ delay: 0.3 + a.i * 0.15, duration: 0.7, ease: 'easeOut' }}
+            />
+          ))}
+        </svg>
+        {first && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+            <p className="text-xs text-white/60">ganó el</p>
+            <p className="text-2xl font-black text-yellow-300 leading-tight">{first.name.toLowerCase()}</p>
+            <p className="text-xs text-white/60">{fmt(first.count)} pelis</p>
+          </div>
+        )}
       </div>
-      <div className="mt-8 space-y-3">
+      <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-2.5">
         {items.map((g, i) => (
-          <Rise key={g.name} delay={0.6 + i * 0.1}>
-            <div className="flex items-center gap-3">
+          <Rise key={g.name} delay={0.8 + i * 0.1}>
+            <div className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-full shrink-0" style={{ background: colors[i % colors.length] }} />
-              <p className="font-bold flex-1">{g.name}</p>
-              <p className="text-sm text-white/60 tabular-nums">{Math.round((g.count / data.totals.films) * 100)}%</p>
+              <p className="font-bold text-sm flex-1 truncate">{g.name}</p>
+              <p className="text-xs text-white/60 tabular-nums">{Math.round((g.count / data.totals.films) * 100)}%</p>
             </div>
           </Rise>
         ))}
       </div>
-      <Rise delay={1.4} className="mt-6">
-        <p className="text-xs text-white/40">Una peli puede tener más de un género.</p>
+      <Rise delay={1.5} className="mt-5">
+        <p className="text-xs text-white/40">% de las {fmt(data.totals.films)} pelis. Una peli puede tener más de un género.</p>
       </Rise>
     </Frame>
   )
@@ -442,7 +459,7 @@ const Decades: Slide = ({ data }) => {
           además de {fmt(dec.currentDecade.count)} de los {dec.currentDecade.name.replace(/s$/, '')}s
         </p>
       </Rise>
-      <div className="flex items-end gap-2 h-44">
+      <div className="flex items-end gap-2 h-28">
         {dec.decades.map((d, i) => (
           <div key={d.name} className="flex-1 flex flex-col items-center justify-end h-full">
             <span className="text-xs font-bold text-purple-200 mb-1 tabular-nums">{d.count}</span>
@@ -456,13 +473,27 @@ const Decades: Slide = ({ data }) => {
           </div>
         ))}
       </div>
-      <Rise delay={1} className="mt-8 flex items-center gap-4">
+      <Rise delay={1} className="mt-7 flex items-center gap-4">
         <Poster film={dec.oldest} className="w-16 aspect-2/3 shrink-0" />
         <p className="text-sm text-white/70">
           La más veterana: <span className="font-bold text-white">{dec.oldest.title}</span>, de{' '}
           <span className="font-black text-purple-300">{dec.oldest.year}</span>.
         </p>
       </Rise>
+      {!!dec.veterans?.length && (
+        <Rise delay={1.3} className="mt-4">
+          <p className="text-[11px] uppercase tracking-widest text-white/40 mb-2">Le siguen</p>
+          <div className="flex gap-3">
+            {dec.veterans.map((f) => (
+              <div key={f.id} className="flex-1 min-w-0">
+                <Poster film={f} className="w-full aspect-2/3 text-[8px]!" />
+                <p className="text-[10px] font-bold leading-tight mt-1 line-clamp-2">{f.title}</p>
+                <p className="text-[10px] text-purple-300 tabular-nums">{f.year}</p>
+              </div>
+            ))}
+          </div>
+        </Rise>
+      )}
     </Frame>
   )
 }
@@ -576,11 +607,27 @@ const Directors: Slide = ({ data }) => (
     <div className="space-y-5">
       {data.directors.map((d, i) => (
         <Rise key={d.name} delay={0.2 + i * 0.12}>
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="font-black text-lg leading-tight">{d.name}</p>
-            <p className="text-sm text-indigo-300 font-bold shrink-0">{d.films.length} pelis</p>
+          <div className="flex items-center gap-3">
+            {d.photo ? (
+              <div
+                role="img"
+                aria-label={d.name}
+                style={{ backgroundImage: `url(${d.photo})`, backgroundSize: '100%', backgroundPosition: '50% 18%' }}
+                className="w-12 h-12 rounded-full bg-no-repeat bg-white/10 shrink-0 border-2 border-indigo-400/60"
+              />
+            ) : (
+              <div className="w-12 h-12 rounded-full bg-white/10 shrink-0 flex items-center justify-center font-black text-indigo-200">
+                {d.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}
+              </div>
+            )}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="font-black text-base leading-tight truncate">{d.name}</p>
+                <p className="text-sm text-indigo-300 font-bold shrink-0">{d.films.length} pelis</p>
+              </div>
+              <p className="text-xs text-white/50 mt-0.5 line-clamp-1">{d.films.join(' · ')}</p>
+            </div>
           </div>
-          <p className="text-xs text-white/50 mt-0.5 line-clamp-1">{d.films.join(' · ')}</p>
         </Rise>
       ))}
     </div>
@@ -623,7 +670,7 @@ const Outro: Slide = ({ data, restart }) => (
   <Frame glow="#D97706" className="justify-center items-center text-center">
     <Rise>
       <div className="text-6xl mb-6">💡</div>
-      <h2 className="text-4xl font-black tracking-tight leading-tight">Sigamos yendo al cine</h2>
+      <h2 className="text-[1.7rem] font-black tracking-tight leading-tight whitespace-nowrap">Sigamos yendo al cine</h2>
     </Rise>
     <Rise delay={0.3}>
       <p className="mt-4 text-white/70">Nos vemos en las salas el año que viene.</p>
