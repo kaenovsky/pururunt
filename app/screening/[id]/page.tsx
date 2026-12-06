@@ -7,6 +7,8 @@ import { notFound } from 'next/navigation'
 import ScreeningModalTrigger from '@/app/components/ScreeningModalTrigger'
 import Poster from '@/app/components/Poster'
 import { parseId } from '@/lib/api-response'
+import type { Metadata } from 'next'
+import { baseOpenGraph, clip } from '@/lib/site'
 
 export const revalidate = 3600
 
@@ -14,6 +16,24 @@ export const revalidate = 3600
 // for an hour (ISR). Without this, a dynamic route renders — and queries the DB — on every request.
 export async function generateStaticParams() {
   return []
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const numId = parseId((await params).id)
+  const screening = numId === null ? null : await getScreeningById(numId) // cached: the page reuses it
+  if (!screening) return {}
+  const day = new Date(`${screening.date}T12:00:00`).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const title = `${screening.title} · ${screening.cinema}, ${day} ${screening.time.slice(0, 5)}`
+  const description = clip([screening.director, screening.overview].filter(Boolean).join('. ')) || `Función en ${screening.cinema}.`
+  const url = `/screening/${screening.id}`
+  // Images come from ./opengraph-image.tsx (Next adds og:image and twitter:image).
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { ...baseOpenGraph, title, description, url },
+    twitter: { card: 'summary_large_image', title, description },
+  }
 }
 
 export default async function ScreeningPage({ params }: { params: Promise<{ id: string }> }) {

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import type { WrapData } from '@/lib/wrap/types'
 import wrap2026 from '@/lib/wrap/data/2026.json'
 import WrapStories from './WrapStories'
+import { baseOpenGraph } from '@/lib/site'
 
 // Frozen snapshot: regenerate with `npm run wrap:generate -- 2026`.
 const data = wrap2026 as WrapData
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: '/wrap' },
-  openGraph: { title, description, url: 'https://foquito.ar/wrap' },
+  openGraph: { ...baseOpenGraph, title, description, url: '/wrap' },
   twitter: { card: 'summary_large_image', title, description },
 }
 

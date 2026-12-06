@@ -2,8 +2,21 @@ import { getArchiveMonths, getArchivedMovies } from '@/lib/db'
 import Navbar from '@/app/components/Navbar'
 import Footer from '@/app/components/Footer'
 import FilmsArchiveClient from './FilmsArchiveClient'
+import type { Metadata } from 'next'
+import { baseOpenGraph } from '@/lib/site'
 
 export const revalidate = 3600
+
+const title = 'Archivo · foquito.ar'
+const description = 'Todas las películas que pasaron por los cines chiquitos de Buenos Aires, mes a mes.'
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: '/films' },
+  openGraph: { ...baseOpenGraph, title, description, url: '/films', images: ['/og-image.png'] },
+  twitter: { card: 'summary_large_image', title, description, images: ['/og-image.png'] },
+}
 
 /** Most recent months that start open (and server-rendered). */
 const OPEN_MONTHS = 2

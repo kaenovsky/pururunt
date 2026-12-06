@@ -8,6 +8,8 @@ import { notFound } from 'next/navigation'
 import Poster from '@/app/components/Poster'
 import { formatCountry } from '@/lib/country'
 import { parseId } from '@/lib/api-response'
+import type { Metadata } from 'next'
+import { baseOpenGraph, clip } from '@/lib/site'
 
 export const revalidate = 3600
 
@@ -15,6 +17,24 @@ export const revalidate = 3600
 // for an hour (ISR). Without this, a dynamic route renders — and queries the DB — on every request.
 export async function generateStaticParams() {
   return []
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const numId = parseId((await params).id)
+  const movie = numId === null ? null : await getMovieById(numId) // cached: the page reuses it
+  if (!movie) return {}
+  const title = `${movie.title} · foquito.ar`
+  const credits = [movie.director, movie.country && formatCountry(movie.country)].filter(Boolean).join(' · ')
+  const description = clip([credits, movie.overview].filter(Boolean).join('. ')) || 'Funciones en los cines chiquitos de Buenos Aires.'
+  const url = `/film/${movie.id}`
+  // Images come from ./opengraph-image.tsx (Next adds og:image and twitter:image).
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { ...baseOpenGraph, title, description, url, type: 'video.movie' },
+    twitter: { card: 'summary_large_image', title, description },
+  }
 }
 
 export default async function MoviePage({ params }: { params: Promise<{ id: string }> }) {
