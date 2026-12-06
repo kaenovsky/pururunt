@@ -4,6 +4,7 @@ import { Pool } from 'pg';
 import { movies, screenings, rooms, cinemas } from './schema';
 import { eq, and, gte, lt, asc, desc, or, sql, ilike, count, isNotNull, ne } from 'drizzle-orm';
 import { cache } from 'react';
+import { normalizeSearch, ACCENTED, UNACCENTED } from './search';
 import type { Screening, Movie, Cinema, Room, ArchivedMovie, ArchiveMonth } from './types';
 
 const pool = new Pool({
@@ -227,6 +228,8 @@ export async function getRoomsByCinema(cinemaId: string | number): Promise<Room[
 export interface ArchivedMoviesFilters {
   /** Only films whose first screening falls in this month ("YYYY-MM") */
   month?: string;
+  /** Only films whose title, original title or director contain every word (accent insensitive) */
+  q?: string;
   limit?: number;
   offset?: number;
 }
@@ -240,7 +243,9 @@ const firstScreening = sql<string>`min(${screenings.date})`;
 // doesn't filter by date: it's a historical record, not the live cartelera.
 // Ordered by first screening, then id: many films share a first date, and without the
 // tiebreaker LIMIT/OFFSET pages repeat some films and skip others.
-export async function getArchivedMovies({ month, limit, offset }: ArchivedMoviesFilters = {}): Promise<ArchivedMovie[]> {
+export async function getArchivedMovies({ month, q, limit, offset }: ArchivedMoviesFilters = {}): Promise<ArchivedMovie[]> {
+  const words = q ? normalizeSearch(q).split(' ').filter(Boolean) : [];
+  const searchable = sql`translate(lower(concat_ws(' ', ${movies.title}, ${movies.originalTitle}, ${movies.director})), ${ACCENTED}, ${UNACCENTED})`;
   const query = db
     .select({
       ...movieColumns,
@@ -251,7 +256,7 @@ export async function getArchivedMovies({ month, limit, offset }: ArchivedMovies
     .innerJoin(screenings, eq(screenings.movieId, movies.id))
     .innerJoin(rooms, eq(screenings.roomId, rooms.id))
     .innerJoin(cinemas, eq(rooms.cinemaId, cinemas.id))
-    .where(archiveWhere)
+    .where(and(archiveWhere, ...words.map((w) => sql`${searchable} like ${'%' + w.replace(/[\\%_]/g, '\\$&') + '%'}`)))
     .groupBy(movies.id)
     .orderBy(sql`min(${screenings.date}) desc`, desc(movies.id))
     .$dynamic();

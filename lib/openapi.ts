@@ -242,6 +242,11 @@ export const openApiSpec = {
             schema: { type: 'string', example: '2026-11' },
           },
           {
+            name: 'q', in: 'query', required: false,
+            description: 'Text search over title, original title and director (every word must match, accents ignored). Returns up to 48 films; takes precedence over month, limit and offset.',
+            schema: { type: 'string', example: 'godard' },
+          },
+          {
             name: 'limit', in: 'query', required: false,
             description: 'Page size (max 48, default 24).',
             schema: { type: 'integer', example: 24 },
