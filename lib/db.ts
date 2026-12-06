@@ -4,7 +4,7 @@ import { Pool } from 'pg';
 import { movies, screenings, rooms, cinemas } from './schema';
 import { eq, and, gte, lt, asc, desc, or, sql, ilike, count, isNotNull, ne } from 'drizzle-orm';
 import { cache } from 'react';
-import type { Screening, Movie, Cinema, Room, ArchivedMovie } from './types';
+import type { Screening, Movie, Cinema, Room, ArchivedMovie, ArchiveMonth } from './types';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -225,30 +225,56 @@ export async function getRoomsByCinema(cinemaId: string | number): Promise<Room[
 
 
 export interface ArchivedMoviesFilters {
-  limit: number;
-  offset: number;
+  /** Only films whose first screening falls in this month ("YYYY-MM") */
+  month?: string;
+  limit?: number;
+  offset?: number;
 }
 
-// Every movie that ever had a screening (past or future), with a poster — grouped by
-// the month of its first screening on the /films archive page. Unlike getMovies(), this
-// intentionally doesn't filter by date: it's a historical record, not the live cartelera.
-export async function getArchivedMovies({ limit, offset }: ArchivedMoviesFilters): Promise<ArchivedMovie[]> {
-  return db
+// Films in the archive: with a poster, and not events (festivals, cycles, sessions).
+const archiveWhere = and(isNotNull(movies.posterUrl), ne(movies.posterUrl, ''), eq(movies.isEvent, false));
+const firstScreening = sql<string>`min(${screenings.date})`;
+
+// Every movie that ever had a screening (past or future) — grouped by the month of its
+// first screening on the /films archive page. Unlike getMovies(), this intentionally
+// doesn't filter by date: it's a historical record, not the live cartelera.
+// Ordered by first screening, then id: many films share a first date, and without the
+// tiebreaker LIMIT/OFFSET pages repeat some films and skip others.
+export async function getArchivedMovies({ month, limit, offset }: ArchivedMoviesFilters = {}): Promise<ArchivedMovie[]> {
+  const query = db
     .select({
       ...movieColumns,
-      firstScreeningDate: sql<string>`min(${screenings.date})`,
+      firstScreeningDate: firstScreening,
       cinemas: sql<string[]>`array_agg(distinct ${cinemas.name} order by ${cinemas.name})`,
     })
     .from(movies)
     .innerJoin(screenings, eq(screenings.movieId, movies.id))
     .innerJoin(rooms, eq(screenings.roomId, rooms.id))
     .innerJoin(cinemas, eq(rooms.cinemaId, cinemas.id))
-    .where(and(
-      isNotNull(movies.posterUrl),
-      ne(movies.posterUrl, ''),
-    ))
+    .where(archiveWhere)
     .groupBy(movies.id)
-    .orderBy(sql`min(${screenings.date}) desc`)
-    .limit(limit)
-    .offset(offset);
+    .orderBy(sql`min(${screenings.date}) desc`, desc(movies.id))
+    .$dynamic();
+  if (month) query.having(sql`to_char(min(${screenings.date}), 'YYYY-MM') = ${month}`);
+  if (limit !== undefined) query.limit(limit);
+  if (offset !== undefined) query.offset(offset);
+  return query;
+}
+
+// Months of the archive (by each film's first screening), most recent first, with how many films each has.
+export async function getArchiveMonths(): Promise<ArchiveMonth[]> {
+  const first = db
+    .select({ first: firstScreening.as('first') })
+    .from(movies)
+    .innerJoin(screenings, eq(screenings.movieId, movies.id))
+    .innerJoin(rooms, eq(screenings.roomId, rooms.id))
+    .where(archiveWhere)
+    .groupBy(movies.id)
+    .as('f');
+  const month = sql<string>`to_char(${first.first}, 'YYYY-MM')`;
+  return db
+    .select({ month, count: sql<number>`count(*)::int` })
+    .from(first)
+    .groupBy(month)
+    .orderBy(desc(month));
 }

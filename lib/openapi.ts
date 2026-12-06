@@ -230,11 +230,17 @@ export const openApiSpec = {
     '/api/films/archive': {
       get: {
         tags: ['Films'],
-        summary: 'List every film that has ever screened (paginated)',
+        summary: 'List every film that has ever screened (paginated, or one month at a time)',
         description:
           'Historical archive used by the /films page: every film with a poster that has had at least ' +
-          'one screening (past or future), ordered by the date of its earliest screening (most recent first).',
+          'one screening (past or future), events excluded, ordered by the date of its earliest screening ' +
+          '(most recent first, then by id).',
         parameters: [
+          {
+            name: 'month', in: 'query', required: false,
+            description: 'Only films whose earliest screening falls in this month (YYYY-MM). Returns the whole month; limit and offset are ignored.',
+            schema: { type: 'string', example: '2026-11' },
+          },
           {
             name: 'limit', in: 'query', required: false,
             description: 'Page size (max 48, default 24).',
