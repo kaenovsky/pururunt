@@ -31,6 +31,7 @@ function filmFromForm(fd: FormData): CreateMovieInput {
     releaseDate:      str(fd, 'releaseDate'),
     genres:           genres.length ? genres : null,
     isFeatured:       fd.get('isFeatured') === 'on',
+    isEvent:          fd.get('isEvent') === 'on',
     manualEdit:       true,
     // Set when "Comparar con TMDB" was applied in the form.
     ...(fd.get('tmdbSynced') === '1' ? { tmdbSyncedAt: new Date() } : {}),

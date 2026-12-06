@@ -1,6 +1,6 @@
 'use client'
-import { getLetterboxdUrl } from '@/lib/calendar-url'
-import { Film, ExternalLink, Calendar, MapPin } from 'lucide-react'
+import LetterboxdLink from '@/app/components/LetterboxdLink'
+import { Calendar, MapPin } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Link from 'next/link'
 import type { ArchivedMovie } from '@/lib/types'
@@ -73,16 +73,7 @@ export default function FilmDetailModal({ film, isOpen, onClose }: FilmDetailMod
             )}
 
             <div className="p-4 border-t border-neutral-100 space-y-2">
-              <a
-                href={getLetterboxdUrl(film.title, film.tmdb_id)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-action-minimal"
-              >
-                <Film size={20} className="text-neutral-600" />
-                <span>Ver ficha en Letterboxd</span>
-                <ExternalLink size={14} className="ml-auto text-neutral-400" />
-              </a>
+              <LetterboxdLink title={film.title} tmdbId={film.tmdb_id} isEvent={film.is_event} />
 
               <Link href={`/film/${film.id}`} className="btn-action-minimal">
                 <Calendar size={20} className="text-neutral-600" />

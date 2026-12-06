@@ -32,6 +32,7 @@ const screeningColumns = {
   format: screenings.projectionFormat,
   director: movies.director,
   country: movies.country,
+  is_event: movies.isEvent,
 };
 
 const movieColumns = {
@@ -47,6 +48,7 @@ const movieColumns = {
   country: movies.country,
   isFeatured: movies.isFeatured,
   manualEdit: movies.manualEdit,
+  is_event: movies.isEvent,
 };
 
 const cinemaColumns = {

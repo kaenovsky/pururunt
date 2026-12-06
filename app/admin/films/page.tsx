@@ -1,4 +1,4 @@
-import { getAdminFilms, getFilmIssueCounts, FILM_ISSUES, COMPLETENESS_FIELDS, isFilmIssue, type FilmIssue } from '@/lib/admin-db'
+import { getAdminFilms, getFilmIssueCounts, FILM_ISSUES, isFilmIssue, type FilmIssue } from '@/lib/admin-db'
 import Link from 'next/link'
 import { deleteFilmAction } from './actions'
 import { Pencil, Plus, Search, Sparkles, Star } from 'lucide-react'
@@ -118,8 +118,8 @@ export default async function AdminFilmsPage({ searchParams }: { searchParams: P
           </thead>
           <tbody className="divide-y divide-neutral-100">
             {films.map((film) => {
-              const filled = COMPLETENESS_FIELDS.length - film.missing.length
-              const pct = filled / COMPLETENESS_FIELDS.length
+              const filled = film.fieldCount - film.missing.length
+              const pct = filled / film.fieldCount
               return (
                 <tr key={film.id} className="hover:bg-neutral-50 align-top">
                   <td className="px-4 py-2">
@@ -131,6 +131,7 @@ export default async function AdminFilmsPage({ searchParams }: { searchParams: P
                     <Link href={`/admin/films/${film.id}`} className="font-medium text-neutral-900 hover:underline">
                       {film.title}
                     </Link>
+                    {film.isEvent && <span className="ml-1.5 text-[10px] uppercase tracking-wide font-bold text-violet-700 bg-violet-50 rounded px-1 py-0.5 align-middle">Evento</span>}
                     {film.isFeatured && <Star size={12} className="inline ml-1.5 -mt-0.5 text-amber-500 fill-amber-500" aria-label="Destacada" />}
                     <p className="text-xs text-neutral-500 mt-0.5">
                       {[
@@ -163,7 +164,7 @@ export default async function AdminFilmsPage({ searchParams }: { searchParams: P
                           style={{ width: `${pct * 100}%` }}
                         />
                       </div>
-                      <span className="text-xs text-neutral-500 tabular-nums">{filled}/{COMPLETENESS_FIELDS.length}</span>
+                      <span className="text-xs text-neutral-500 tabular-nums">{filled}/{film.fieldCount}</span>
                     </div>
                     {film.missing.length > 0 && (
                       <p className="text-[11px] text-neutral-400 mt-1 max-w-48 leading-snug">Falta: {film.missing.join(', ')}</p>

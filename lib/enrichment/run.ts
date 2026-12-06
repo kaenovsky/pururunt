@@ -64,6 +64,9 @@ async function analyzeFilm(film: AdminFilm, ctx: Ctx, opts: { trusted?: boolean 
     return out
   }
 
+  // Events (festivals, cycles) aren't films: nothing to look up on TMDB.
+  if (film.isEvent) return out
+
   if (DIRTY_TITLE_RE.test(film.title)) {
     const clean = cleanTitle(film.title).query
     issue('dirty_title', `Se limpia a "${clean}"`, { title: clean }, 'accepted')
