@@ -16,18 +16,17 @@ interface PosterProps {
  * to load (e.g. expired newsletter links). Use it everywhere posters render.
  */
 export default function Poster({ src, alt, className = '', loading }: PosterProps) {
-  const [failed, setFailed] = useState(false)
+  // Remember which src failed instead of a boolean, so a new src starts clean without an effect.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const ref = useRef<HTMLImageElement>(null)
-
-  useEffect(() => setFailed(false), [src])
 
   // The image can fail before hydration attaches onError; catch that case too.
   useEffect(() => {
     const img = ref.current
-    if (img && img.complete && img.naturalWidth === 0 && src) setFailed(true)
+    if (img && img.complete && img.naturalWidth === 0 && src) setFailedSrc(src)
   }, [src])
 
-  const showFallback = !src || failed
+  const showFallback = !src || failedSrc === src
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -36,7 +35,7 @@ export default function Poster({ src, alt, className = '', loading }: PosterProp
       src={showFallback ? POSTER_FALLBACK : src}
       alt={alt}
       loading={loading}
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(src ?? null)}
       className={className}
     />
   )

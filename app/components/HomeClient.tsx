@@ -45,6 +45,7 @@ export default function HomeClient({ initialScreenings }: HomeClientProps) {
   // cartelera. The clock is read after mount so the first client render matches the
   // server HTML (ISR-cached, possibly an hour old) and hydration doesn't mismatch.
   const [now, setNow] = useState<number | null>(null)
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- clock read after mount, so hydration matches the ISR HTML
   useEffect(() => setNow(Date.now()), [])
 
   const upcomingScreenings = useMemo(
@@ -64,6 +65,7 @@ export default function HomeClient({ initialScreenings }: HomeClientProps) {
     const params = new URLSearchParams(window.location.search)
     const cine = params.get('cine')
     const cinema = cine && [...new Set(screenings.map(s => s.cinema))].find(c => slug(c) === cine)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only value read after mount, so hydration matches the server HTML
     if (cinema) setSelectedCinema(cinema)
     setQuery(params.get('q') ?? '')
     const picked = Number(params.get('pelicula'))

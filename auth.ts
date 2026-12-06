@@ -9,6 +9,8 @@ function safeCompare(a: string, b: string): boolean {
   return timingSafeEqual(ba, bb)
 }
 
+const FAILED_LOGIN_DELAY_MS = 1000
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
     Credentials({
@@ -26,10 +28,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const adminPassword = process.env.ADMIN_PASSWORD
 
         if (!adminEmail || !adminPassword) return null
-        if (!safeCompare(email, adminEmail)) return null
-        if (!safeCompare(password, adminPassword)) return null
+        if (safeCompare(email, adminEmail) && safeCompare(password, adminPassword)) {
+          return { id: '1', email: adminEmail, name: 'Admin' }
+        }
 
-        return { id: '1', email: adminEmail, name: 'Admin' }
+        // Slow down guessing: each failed attempt costs a second. (Real rate limiting
+        // lives in the Vercel Firewall; serverless instances don't share memory.)
+        await new Promise((r) => setTimeout(r, FAILED_LOGIN_DELAY_MS))
+        return null
       },
     }),
   ],

@@ -37,10 +37,11 @@ export default function WrapStories({ data }: { data: WrapData }) {
   // Opened directly (no prior interaction): the intro waits, and the first tap starts the music instead of advancing.
   const [gateDone, setGateDone] = useState(false)
   const awaitingStart = music.blocked && !gateDone && index === 0
+  const startMusic = music.start
   const begin = useCallback(() => {
-    music.start()
+    startMusic()
     setGateDone(true)
-  }, [music.start])
+  }, [startMusic])
 
   const stopped = paused || holding || hidden || awaitingStart
 
@@ -75,6 +76,7 @@ export default function WrapStories({ data }: { data: WrapData }) {
   }, [stopped, finished])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- advancing when the slide timer completes
     if (progress >= 1 && !isLast) next()
   }, [progress, isLast, next])
 
@@ -93,7 +95,7 @@ export default function WrapStories({ data }: { data: WrapData }) {
         begin()
         return
       }
-      music.start()
+      startMusic()
       // Let focused buttons/links handle space/enter natively (avoids double toggles).
       if ((e.key === ' ' || e.key === 'Enter') && (e.target as Element).closest('button, a')) return
       if (e.key === 'ArrowRight') next()
@@ -105,7 +107,7 @@ export default function WrapStories({ data }: { data: WrapData }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [next, prev, close, music.start, awaitingStart, begin])
+  }, [next, prev, close, startMusic, awaitingStart, begin])
 
   // Preload posters so slides don't pop in.
   useEffect(() => {

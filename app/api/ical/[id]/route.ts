@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { getScreeningById } from '@/lib/db'
+import { parseId, PUBLIC_CACHE_CONTROL } from '@/lib/api-response'
 import type { Screening } from '@/lib/types'
 
 export async function GET(
@@ -8,7 +9,9 @@ export async function GET(
 ) {
   try {
     const { id } = await params
-    const screening = await getScreeningById(Number(id))
+    const numId = parseId(id)
+    if (numId === null) return new Response('Invalid screening ID', { status: 400 })
+    const screening = await getScreeningById(numId)
 
     if (!screening) {
       return new Response('Not found', { status: 404 })
@@ -20,6 +23,7 @@ export async function GET(
       headers: {
         'Content-Type': 'text/calendar; charset=utf-8',
         'Content-Disposition': `attachment; filename="${filename}.ics"`,
+        'Cache-Control': PUBLIC_CACHE_CONTROL,
       },
     })
   } catch (error) {

@@ -7,15 +7,23 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Poster from '@/app/components/Poster'
 import { formatCountry } from '@/lib/country'
+import { parseId } from '@/lib/api-response'
 
 export const revalidate = 3600
 
+// Nothing prerendered at build: each id is rendered on its first visit and then cached
+// for an hour (ISR). Without this, a dynamic route renders — and queries the DB — on every request.
+export async function generateStaticParams() {
+  return []
+}
+
 export default async function MoviePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const numId = parseId((await params).id)
+  if (numId === null) notFound()
 
   const [movie, allScreenings] = await Promise.all([
-    getMovieById(id),
-    getScreenings({ movieId: Number(id), includePast: true })
+    getMovieById(numId),
+    getScreenings({ movieId: numId, includePast: true })
   ])
 
   if (!movie) notFound()

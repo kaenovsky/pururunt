@@ -16,6 +16,7 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is read after mount, so hydration matches the server HTML
     setMounted(true)
     
     // 1. Buscamos si el usuario YA eligió algo manualmente antes

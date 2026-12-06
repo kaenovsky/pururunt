@@ -7,6 +7,12 @@ export const alt = 'Cartelera foquito.ar';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
+// Cached like the page (ISR): social crawlers fetch this on every share.
+export const revalidate = 3600
+export async function generateStaticParams() {
+  return []
+}
+
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const movie = await getMovieById(id);
@@ -50,6 +56,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           {movie.poster && (
             <img
               src={movie.poster}
+              alt=""
               style={{
                 width: '320px',
                 height: '480px',

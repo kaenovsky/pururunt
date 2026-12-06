@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { publicJson } from '@/lib/api-response'
 import { getCinemaById, getRoomsByCinema } from '@/lib/db'
 
 export const revalidate = 3600;
@@ -24,7 +25,7 @@ export async function GET(
       return NextResponse.json({ error: 'Cinema not found' }, { status: 404 })
     }
 
-    return NextResponse.json({ ...cinema, rooms })
+    return publicJson({ ...cinema, rooms })
   } catch (error) {
     console.error('Database Error:', error)
     return NextResponse.json({ error: 'Error fetching cinema' }, { status: 500 })

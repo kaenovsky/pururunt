@@ -12,7 +12,9 @@ export default function RunProgress({ runId, processed: initialProcessed, total:
   const [running, setRunning] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const runningRef = useRef(running)
-  runningRef.current = running
+  useEffect(() => {
+    runningRef.current = running
+  }, [running])
 
   useEffect(() => {
     if (!running) return

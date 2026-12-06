@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { publicJson } from '@/lib/api-response'
 import { getScreeningById } from '@/lib/db'
 
 export const revalidate = 3600;
@@ -19,7 +20,7 @@ export async function GET(
     if (!screening) {
       return NextResponse.json({ error: 'Screening not found' }, { status: 404 })
     }
-    return NextResponse.json(screening)
+    return publicJson(screening)
   } catch (error) {
     console.error('Database Error:', error)
     return NextResponse.json({ error: 'Error fetching screening' }, { status: 500 })
