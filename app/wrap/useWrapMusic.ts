@@ -1,9 +1,14 @@
 'use client'
 // Background music for the wrap: a short gapless loop played through Web Audio.
 //
-// - Nothing is downloaded until start() runs, which must be called from a user
-//   gesture (browsers block audio otherwise; iOS also needs the AudioContext to
-//   be created/resumed inside the gesture).
+// - The file (~350 KB) is fetched and decoded as soon as the wrap opens, so it
+//   plays instantly. The loop is scheduled right away on a suspended
+//   AudioContext: a suspended context doesn't advance time, so the music and
+//   its fade-in actually begin when the context resumes.
+// - Browsers only let audio start after a user interaction with the page.
+//   Arriving from the home banner (client-side navigation) already counts, so
+//   we try to resume on mount and the music starts with the intro. Opening a
+//   shared link directly needs one tap: `blocked` tells the UI to ask for it.
 // - <audio loop> leaves a small gap between loops; an AudioBufferSourceNode with
 //   loop=true repeats the decoded buffer seamlessly.
 // - The volume follows the story state: ducked while paused/held, faded out on
@@ -12,6 +17,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 const STORAGE_KEY = 'wrap-muted'
+const FADE_IN_S = 3
 
 interface Options {
   /** Full volume (0..1) */
@@ -26,11 +32,13 @@ interface Options {
   defaultMuted?: boolean
 }
 
-export function useWrapMusic(src: string, { volume = 0.5, ducked, ended, hidden, defaultMuted = false }: Options) {
+type AudioState = 'pending' | 'blocked' | 'running' | 'unavailable'
+
+export function useWrapMusic(src: string, { volume = 0.32, ducked, ended, hidden, defaultMuted = false }: Options) {
   const ctxRef = useRef<AudioContext | null>(null)
   const gainRef = useRef<GainNode | null>(null)
   const [muted, setMuted] = useState(defaultMuted)
-  const [playing, setPlaying] = useState(false)
+  const [state, setState] = useState<AudioState>('pending')
 
   // Saved choice wins over the default (read after mount: localStorage isn't available on the server).
   useEffect(() => {
@@ -38,7 +46,9 @@ export function useWrapMusic(src: string, { volume = 0.5, ducked, ended, hidden,
     if (saved !== null) setMuted(saved === '1')
   }, [])
 
-  const target = muted ? 0 : ended ? 0 : ducked ? volume * 0.25 : volume
+  const target = muted || ended ? 0 : ducked ? volume * 0.25 : volume
+  const targetRef = useRef(target)
+  targetRef.current = target
 
   const ramp = useCallback((value: number, seconds: number) => {
     const ctx = ctxRef.current
@@ -50,61 +60,95 @@ export function useWrapMusic(src: string, { volume = 0.5, ducked, ended, hidden,
     gain.gain.linearRampToValueAtTime(value, now + seconds)
   }, [])
 
-  /** Call from a user gesture. Safe to call repeatedly. */
-  const start = useCallback(() => {
-    if (ctxRef.current) {
-      if (ctxRef.current.state === 'suspended' && !document.hidden) void ctxRef.current.resume()
+  const syncState = useCallback(() => {
+    const ctx = ctxRef.current
+    if (!ctx) return
+    if (ctx.state === 'running') setState('running')
+    // A context we suspended ourselves (hidden tab) isn't "blocked".
+    else if (!document.hidden) setState((s) => (s === 'running' ? s : 'blocked'))
+  }, [])
+
+  // Set up on mount: context, preload, schedule the loop, try to start.
+  useEffect(() => {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!Ctx) {
+      setState('unavailable')
       return
     }
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!Ctx) return
     const ctx = new Ctx()
     const gain = ctx.createGain()
     gain.gain.value = 0
     gain.connect(ctx.destination)
     ctxRef.current = ctx
     gainRef.current = gain
-    void ctx.resume()
+    ctx.onstatechange = syncState
 
+    let cancelled = false
     fetch(src)
       .then((r) => r.arrayBuffer())
       .then((data) => ctx.decodeAudioData(data))
       .then((buffer) => {
-        if (ctx.state === 'closed') return
+        if (cancelled || ctx.state === 'closed') return
         const source = ctx.createBufferSource()
         source.buffer = buffer
         source.loop = true
         source.connect(gain)
         source.start()
-        setPlaying(true)
+        // Context time is frozen while suspended, so this fade plays once it resumes.
+        gain.gain.setValueAtTime(0, ctx.currentTime)
+        gain.gain.linearRampToValueAtTime(targetRef.current, ctx.currentTime + FADE_IN_S)
       })
       .catch(() => {
         // No music is fine; the wrap works the same without it.
       })
-  }, [src])
 
+    // Works when the user already interacted with the site (e.g. clicked the home banner).
+    ctx.resume().then(syncState, syncState)
+    // Some browsers never settle the promise while blocked: decide after a moment.
+    const t = setTimeout(syncState, 300)
+
+    return () => {
+      cancelled = true
+      clearTimeout(t)
+      void ctx.close()
+    }
+  }, [src, syncState])
+
+  /** Call from a user gesture. Safe to call repeatedly. */
+  const start = useCallback(() => {
+    const ctx = ctxRef.current
+    if (ctx && ctx.state === 'suspended' && !document.hidden) ctx.resume().then(syncState, syncState)
+  }, [syncState])
+
+  // Follow the story state once playing: slow fade for the ending, gentle return from duck, quick for mute.
+  const running = state === 'running'
+  const first = useRef(true)
   useEffect(() => {
-    if (!playing) return
-    // Slow fade for the ending, gentle fade-in to full volume, quick for mute/duck.
+    if (!running) return
+    if (first.current) {
+      first.current = false // the initial fade-in is already scheduled
+      return
+    }
     ramp(target, ended && !muted ? 4 : target === volume ? 1.2 : 0.4)
-  }, [target, playing, ended, muted, volume, ramp])
+  }, [target, running, ended, muted, volume, ramp])
 
   useEffect(() => {
     const ctx = ctxRef.current
-    if (!ctx || ctx.state === 'closed') return
+    if (!ctx || ctx.state === 'closed' || state !== 'running') return
     if (hidden) void ctx.suspend()
     else void ctx.resume()
-  }, [hidden])
-
-  useEffect(() => () => void ctxRef.current?.close(), [])
+  }, [hidden, state])
 
   const toggleMute = useCallback(() => {
     setMuted((m) => {
       localStorage.setItem(STORAGE_KEY, m ? '0' : '1')
       return !m
     })
-    start() // unmuting is a gesture too: make sure the music is loaded
+    start() // the click is a gesture too
   }, [start])
 
-  return { muted, toggleMute, start }
+  /** Music would play but the browser is waiting for a first interaction. */
+  const blocked = state === 'blocked' && !muted
+
+  return { muted, toggleMute, start, blocked }
 }

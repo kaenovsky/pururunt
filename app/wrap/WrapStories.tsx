@@ -27,14 +27,22 @@ export default function WrapStories({ data }: { data: WrapData }) {
   const [hidden, setHidden] = useState(false) // tab not visible
 
   const isLast = index === slides.length - 1
-  const stopped = paused || holding || hidden
-
+  
   const music = useWrapMusic(MUSIC_SRC, {
     ducked: paused || holding,
     ended: isLast,
     hidden,
     defaultMuted: !!reduceMotion,
   })
+  // Opened directly (no prior interaction): the intro waits, and the first tap starts the music instead of advancing.
+  const [gateDone, setGateDone] = useState(false)
+  const awaitingStart = music.blocked && !gateDone && index === 0
+  const begin = useCallback(() => {
+    music.start()
+    setGateDone(true)
+  }, [music.start])
+
+  const stopped = paused || holding || hidden || awaitingStart
 
   const goTo = useCallback(
     (next: number) => {
@@ -80,6 +88,11 @@ export default function WrapStories({ data }: { data: WrapData }) {
   // Keyboard.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (awaitingStart && ['ArrowRight', ' ', 'Enter'].includes(e.key)) {
+        e.preventDefault()
+        begin()
+        return
+      }
       music.start()
       // Let focused buttons/links handle space/enter natively (avoids double toggles).
       if ((e.key === ' ' || e.key === 'Enter') && (e.target as Element).closest('button, a')) return
@@ -92,7 +105,7 @@ export default function WrapStories({ data }: { data: WrapData }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [next, prev, close, music.start])
+  }, [next, prev, close, music.start, awaitingStart, begin])
 
   // Preload posters so slides don't pop in.
   useEffect(() => {
@@ -122,6 +135,12 @@ export default function WrapStories({ data }: { data: WrapData }) {
   const endPress = (e: React.PointerEvent, cancelled = false) => {
     if (!holdTimer.current && !didHold.current) return // press started on an interactive element
     // First tap starts the music (pointerup counts as a user gesture on touch screens too).
+    if (!cancelled && awaitingStart && !didHold.current) {
+      if (holdTimer.current) clearTimeout(holdTimer.current)
+      holdTimer.current = null
+      begin()
+      return
+    }
     if (!cancelled) music.start()
     if (holdTimer.current) clearTimeout(holdTimer.current)
     holdTimer.current = null
@@ -150,7 +169,7 @@ export default function WrapStories({ data }: { data: WrapData }) {
         <ChevronLeft size={24} />
       </button>
       <button
-        onClick={() => { music.start(); next() }}
+        onClick={() => { if (awaitingStart) begin(); else { music.start(); next() } }}
         disabled={isLast}
         aria-label="Siguiente"
         className="hidden sm:flex absolute right-[calc(50%-min(90dvh,860px)*0.28125-4rem)] p-2 rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-0 transition"
@@ -177,7 +196,7 @@ export default function WrapStories({ data }: { data: WrapData }) {
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
             transition={{ duration: reduceMotion ? 0.15 : 0.35, ease: 'easeOut' }}
           >
-            <Slide data={data} paused={stopped} reduceMotion={!!reduceMotion} restart={() => goTo(0)} />
+            <Slide data={data} paused={stopped} reduceMotion={!!reduceMotion} restart={() => goTo(0)} awaitingStart={awaitingStart} />
           </motion.div>
         </AnimatePresence>
 
