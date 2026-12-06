@@ -63,6 +63,8 @@ interface Row {
   genres: string[] | null
   language: string | null
   release_year: number | null
+  synopsis: string | null
+  original_title: string | null
   cinema: string | null
   date: string
   time: string
@@ -70,7 +72,7 @@ interface Row {
 
 const { rows } = await client.query<Row>(
   `SELECT m.id AS movie_id, m.tmdb_id, m.title, m.poster_url AS poster, m.director,
-          m.duration_minutes AS duration, m.country, m.genres,
+          m.duration_minutes AS duration, m.country, m.genres, m.synopsis, m.original_title,
           ${languageExpr} AS language, ${releaseYearExpr} AS release_year,
           c.name AS cinema, to_char(s.date, 'YYYY-MM-DD') AS date, s.time::text AS time
      FROM screenings s
@@ -357,9 +359,13 @@ const data: WrapData = {
       ? {
         decades: decadeTally.counts,
         currentDecade: { name: `${currentDecade}s`, count: withYear.length - older.length },
-        oldest: { ...toWrapFilm(oldest), year: oldest.row.release_year! },
-        veterans: [...withYear].sort((a, b) => a.row.release_year! - b.row.release_year!).slice(1, 4)
-          .map((f) => ({ ...toWrapFilm(f), year: f.row.release_year! })),
+        oldest: {
+          ...toWrapFilm(oldest),
+          year: oldest.row.release_year!,
+          originalTitle: oldest.row.original_title,
+          country: oldest.row.country ? formatCountry(oldest.row.country) : null,
+          synopsis: oldest.row.synopsis,
+        },
       }
       : null,
   classics: classics.length

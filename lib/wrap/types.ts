@@ -62,9 +62,7 @@ export interface WrapData {
   decades: {
     decades: WrapCount[]
     currentDecade: WrapCount
-    oldest: WrapFilm & { year: number }
-    /** The next oldest films after `oldest` */
-    veterans?: (WrapFilm & { year: number })[]
+    oldest: WrapFilm & { year: number; originalTitle?: string | null; country?: string | null; synopsis?: string | null }
   } | null
   /** Films at least 25 years old, most screened first */
   classics: { total: number; top: (WrapFilm & { year: number })[] } | null

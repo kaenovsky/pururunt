@@ -382,63 +382,61 @@ const Countries: Slide = ({ data }) => {
   )
 }
 
+/** SVG path for a pie wedge from angle a0 to a1 (radians, 0 = 12 o'clock). */
+function wedge(a0: number, a1: number, r = 50) {
+  const pt = (a: number) => [50 + r * Math.sin(a), 50 - r * Math.cos(a)].map((n) => n.toFixed(3)).join(' ')
+  return `M50 50 L${pt(a0)} A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${pt(a1)} Z`
+}
+
 const Genres: Slide = ({ data }) => {
   const items = data.genres ?? []
   const colors = ['#FACC15', '#FB923C', '#F472B6', '#A78BFA', '#34D399']
   const sum = items.reduce((a, g) => a + g.count, 0) || 1
   const [first] = items
-  // Donut: one circle per genre, offset by the share of the ones before it.
-  const r = 40
-  const C = 2 * Math.PI * r
   let acc = 0
-  const arcs = items.map((g, i) => {
-    const share = g.count / sum
-    const arc = { g, color: colors[i % colors.length], len: share * C, offset: -acc * C, i }
-    acc += share
-    return arc
+  const slices = items.map((g, i) => {
+    const a0 = (acc / sum) * 2 * Math.PI
+    acc += g.count
+    return { g, i, color: colors[i % colors.length], d: wedge(a0, (acc / sum) * 2 * Math.PI) }
   })
   return (
     <Frame glow="#CA8A04">
       <Rise>
         <Kicker>Lo que más se vio</Kicker>
-      </Rise>
-      <div className="relative w-56 h-56 mx-auto mt-2">
-        <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-          {arcs.map((a) => (
-            <motion.circle
-              key={a.g.name}
-              cx="50" cy="50" r={r}
-              fill="none"
-              stroke={a.color}
-              strokeWidth="16"
-              strokeDashoffset={a.offset}
-              initial={{ strokeDasharray: `0 ${C}` }}
-              animate={{ strokeDasharray: `${Math.max(a.len - 0.6, 0)} ${C}` }}
-              transition={{ delay: 0.3 + a.i * 0.15, duration: 0.7, ease: 'easeOut' }}
-            />
-          ))}
-        </svg>
         {first && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <p className="text-xs text-white/60">ganó el</p>
-            <p className="text-2xl font-black text-yellow-300 leading-tight">{first.name.toLowerCase()}</p>
-            <p className="text-xs text-white/60">{fmt(first.count)} pelis</p>
-          </div>
+          <h2 className="text-3xl font-black tracking-tight leading-tight">
+            Ganó el <span className="text-yellow-300">{first.name.toLowerCase()}</span>
+          </h2>
         )}
-      </div>
-      <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-2.5">
+      </Rise>
+      <svg viewBox="0 0 100 100" className="w-56 h-56 mx-auto mt-6 overflow-visible">
+        {slices.map((s) => (
+          <motion.path
+            key={s.g.name}
+            d={s.d}
+            fill={s.color}
+            stroke="#09090b"
+            strokeWidth="0.8"
+            style={{ transformOrigin: '50px 50px' }}
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.3 + s.i * 0.15, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          />
+        ))}
+      </svg>
+      <div className="mt-7 grid grid-cols-2 gap-x-4 gap-y-2.5">
         {items.map((g, i) => (
-          <Rise key={g.name} delay={0.8 + i * 0.1}>
+          <Rise key={g.name} delay={0.9 + i * 0.1}>
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-full shrink-0" style={{ background: colors[i % colors.length] }} />
               <p className="font-bold text-sm flex-1 truncate">{g.name}</p>
-              <p className="text-xs text-white/60 tabular-nums">{Math.round((g.count / data.totals.films) * 100)}%</p>
+              <p className="text-xs text-white/60 tabular-nums">{fmt(g.count)}</p>
             </div>
           </Rise>
         ))}
       </div>
       <Rise delay={1.5} className="mt-5">
-        <p className="text-xs text-white/40">% de las {fmt(data.totals.films)} pelis. Una peli puede tener más de un género.</p>
+        <p className="text-xs text-white/40">Pelis por género (una peli puede tener más de uno).</p>
       </Rise>
     </Frame>
   )
@@ -459,7 +457,7 @@ const Decades: Slide = ({ data }) => {
           además de {fmt(dec.currentDecade.count)} de los {dec.currentDecade.name.replace(/s$/, '')}s
         </p>
       </Rise>
-      <div className="flex items-end gap-2 h-28">
+      <div className="flex items-end gap-2 h-32">
         {dec.decades.map((d, i) => (
           <div key={d.name} className="flex-1 flex flex-col items-center justify-end h-full">
             <span className="text-xs font-bold text-purple-200 mb-1 tabular-nums">{d.count}</span>
@@ -473,27 +471,24 @@ const Decades: Slide = ({ data }) => {
           </div>
         ))}
       </div>
-      <Rise delay={1} className="mt-7 flex items-center gap-4">
-        <Poster film={dec.oldest} className="w-16 aspect-2/3 shrink-0" />
-        <p className="text-sm text-white/70">
-          La más veterana: <span className="font-bold text-white">{dec.oldest.title}</span>, de{' '}
-          <span className="font-black text-purple-300">{dec.oldest.year}</span>.
-        </p>
-      </Rise>
-      {!!dec.veterans?.length && (
-        <Rise delay={1.3} className="mt-4">
-          <p className="text-[11px] uppercase tracking-widest text-white/40 mb-2">Le siguen</p>
-          <div className="flex gap-3">
-            {dec.veterans.map((f) => (
-              <div key={f.id} className="flex-1 min-w-0">
-                <Poster film={f} className="w-full aspect-2/3 text-[8px]!" />
-                <p className="text-[10px] font-bold leading-tight mt-1 line-clamp-2">{f.title}</p>
-                <p className="text-[10px] text-purple-300 tabular-nums">{f.year}</p>
-              </div>
-            ))}
+      <Rise delay={1} className="mt-7">
+        <p className="text-[11px] uppercase tracking-widest text-white/40 mb-2">La más veterana</p>
+        <div className="flex items-start gap-4">
+          <Poster film={dec.oldest} className="w-20 aspect-2/3 shrink-0" />
+          <div className="min-w-0">
+            <p className="font-black text-xl leading-tight">{dec.oldest.title}</p>
+            {dec.oldest.originalTitle && dec.oldest.originalTitle.toLowerCase() !== dec.oldest.title.toLowerCase() && (
+              <p className="text-xs text-white/50 italic">{dec.oldest.originalTitle}</p>
+            )}
+            <p className="text-sm text-white/70 mt-1">
+              <span className="font-black text-purple-300">{dec.oldest.year}</span>
+              {[dec.oldest.director, dec.oldest.country, dec.oldest.durationMinutes && `${dec.oldest.durationMinutes} min`]
+                .filter(Boolean).map((x) => ` · ${x}`).join('')}
+            </p>
           </div>
-        </Rise>
-      )}
+        </div>
+        {dec.oldest.synopsis && <p className="text-xs text-white/60 leading-relaxed mt-3 line-clamp-4">{dec.oldest.synopsis}</p>}
+      </Rise>
     </Frame>
   )
 }
@@ -532,6 +527,9 @@ const Longest: Slide = ({ data }) => {
       <div className="relative h-full flex flex-col justify-center px-7 pt-20 pb-12">
         <Rise>
           <Kicker>La maratón del año</Kicker>
+        </Rise>
+        <Rise delay={0.1}>
+          <p className="text-xs text-white/50 -mt-2 mb-3">Película más larga</p>
         </Rise>
         <Rise delay={0.15}>
           <p className="text-6xl font-black tracking-tighter leading-none text-orange-300">{formatDuration(film.durationMinutes!)}</p>
@@ -599,33 +597,37 @@ const Rhythm: Slide = ({ data }) => {
 }
 
 const Directors: Slide = ({ data }) => (
-  <Frame glow="#4F46E5">
+  <Frame glow="#4F46E5" className="pt-24!">
     <Rise>
       <Kicker>Autores que volvieron una y otra vez</Kicker>
-      <h2 className="text-4xl font-black tracking-tight mb-8">Directores</h2>
+      <h2 className="text-3xl font-black tracking-tight mb-5">Directores</h2>
     </Rise>
-    <div className="space-y-5">
+    <div className="space-y-2.5">
       {data.directors.map((d, i) => (
         <Rise key={d.name} delay={0.2 + i * 0.12}>
-          <div className="flex items-center gap-3">
+          <div className="flex items-start gap-3 rounded-2xl bg-white/[0.07] border border-white/10 p-3">
             {d.photo ? (
               <div
                 role="img"
                 aria-label={d.name}
                 style={{ backgroundImage: `url(${d.photo})`, backgroundSize: '100%', backgroundPosition: '50% 18%' }}
-                className="w-12 h-12 rounded-full bg-no-repeat bg-white/10 shrink-0 border-2 border-indigo-400/60"
+                className="w-14 h-14 rounded-full bg-no-repeat bg-white/10 shrink-0 border-2 border-indigo-400/60"
               />
             ) : (
-              <div className="w-12 h-12 rounded-full bg-white/10 shrink-0 flex items-center justify-center font-black text-indigo-200">
+              <div className="w-14 h-14 rounded-full bg-white/10 shrink-0 flex items-center justify-center font-black text-indigo-200">
                 {d.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}
               </div>
             )}
             <div className="flex-1 min-w-0">
               <div className="flex items-baseline justify-between gap-3">
-                <p className="font-black text-base leading-tight truncate">{d.name}</p>
-                <p className="text-sm text-indigo-300 font-bold shrink-0">{d.films.length} pelis</p>
+                <p className="font-black leading-tight">{d.name}</p>
+                <p className="text-xs text-indigo-300 font-bold shrink-0">{d.films.length} pelis</p>
               </div>
-              <p className="text-xs text-white/50 mt-0.5 line-clamp-1">{d.films.join(' · ')}</p>
+              <div className="flex flex-wrap gap-1 mt-1.5">
+                {d.films.map((f) => (
+                  <span key={f} className="text-[10px] font-semibold leading-tight rounded-full bg-indigo-400/15 text-indigo-100 px-2 py-0.5">{f}</span>
+                ))}
+              </div>
             </div>
           </div>
         </Rise>

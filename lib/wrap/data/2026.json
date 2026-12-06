@@ -1,6 +1,6 @@
 {
   "year": 2026,
-  "generatedAt": "2026-12-06T01:25:26.947Z",
+  "generatedAt": "2026-12-06T01:33:26.060Z",
   "range": {
     "from": "2026-01-01",
     "to": "2026-12-17"
@@ -335,63 +335,11 @@
       "cinemas": [
         "Cosmos UBA"
       ],
-      "year": 1953
-    },
-    "veterans": [
-      {
-        "id": 137,
-        "title": "SIN ALIENTO",
-        "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/iqnXXdyVKPuMngJDuHLYQGq60AN.jpg",
-        "director": "Jean-Luc Godard",
-        "durationMinutes": 90,
-        "genres": [
-          "Drama",
-          "Crimen"
-        ],
-        "screenings": 82,
-        "cinemas": [
-          "Cacodelphia",
-          "Cine Lorca",
-          "Cosmos UBA"
-        ],
-        "year": 1960
-      },
-      {
-        "id": 374,
-        "title": "EL DESPRECIO",
-        "poster": "https://image.tmdb.org/t/p/w500/1sEmVmmQhPfFFdoZWZaMDehCZZ5.jpg",
-        "director": "Jean-Luc Godard",
-        "durationMinutes": 103,
-        "genres": [
-          "Drama",
-          "Romance"
-        ],
-        "screenings": 44,
-        "cinemas": [
-          "Cacodelphia",
-          "Cine Lorca",
-          "Cosmos UBA"
-        ],
-        "year": 1963
-      },
-      {
-        "id": 508,
-        "title": "ALPHAVILLE",
-        "poster": "https://image.tmdb.org/t/p/w500/ymE2nnxd1XH9yMaHG1EWVHOZ1b1.jpg",
-        "director": "Jean-Luc Godard",
-        "durationMinutes": 99,
-        "genres": [
-          "Drama",
-          "Ciencia ficción"
-        ],
-        "screenings": 17,
-        "cinemas": [
-          "Cacodelphia",
-          "Cosmos UBA"
-        ],
-        "year": 1965
-      }
-    ]
+      "year": 1953,
+      "originalTitle": "I vitelloni",
+      "country": "Italia",
+      "synopsis": "Los vecinos de un pueblo de la costa adriática italiana son gentes amables y corteses que se dedican afanosamente al trabajo. Sólo cinco jóvenes rompen la armonía de la comunidad: ninguno de ellos ha trabajado nunca y ni siquiera se avergüenza de ello."
+    }
   },
   "classics": {
     "total": 19,
