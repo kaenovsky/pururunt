@@ -15,9 +15,9 @@ export default function WrapBanner() {
         <span className="font-bold tracking-tight">wrapcito 2026</span>
         <Link
           href="/wrap"
-          className="group inline-flex items-center gap-1.5 text-white/90 underline underline-offset-4 decoration-white/40 hover:text-amber-200 hover:decoration-amber-200 transition-colors"
+          className="group inline-flex items-center gap-1.5 text-white/90 hover:text-amber-200 transition-colors"
         >
-          <span aria-hidden className="no-underline inline-block transition-transform duration-500 group-hover:rotate-12">🌯</span>
+          <span aria-hidden className="inline-block transition-transform duration-500 group-hover:rotate-12">🌯</span>
           Ver el wrap
         </Link>
       </p>
