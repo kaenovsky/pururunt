@@ -3,15 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Pause, Play, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX, X } from 'lucide-react'
 import type { WrapData } from '@/lib/wrap/types'
 import { buildSlides } from './slides'
+import { useWrapMusic } from './useWrapMusic'
 
 const SLIDE_MS = 6000
 /** Press longer than this counts as "hold to pause" instead of a tap. */
 const HOLD_MS = 180
 /** Taps on the left share of the screen go back, the rest go forward. */
 const BACK_ZONE = 0.3
+/** "An der schönen blauen Donau", U.S. Marine Band (public domain, via Wikimedia Commons), 1:42–2:10 */
+const MUSIC_SRC = '/wrap/danubio-azul.m4a'
 
 export default function WrapStories({ data }: { data: WrapData }) {
   const router = useRouter()
@@ -25,6 +28,13 @@ export default function WrapStories({ data }: { data: WrapData }) {
 
   const isLast = index === slides.length - 1
   const stopped = paused || holding || hidden
+
+  const music = useWrapMusic(MUSIC_SRC, {
+    ducked: paused || holding,
+    ended: isLast,
+    hidden,
+    defaultMuted: !!reduceMotion,
+  })
 
   const goTo = useCallback(
     (next: number) => {
@@ -70,6 +80,7 @@ export default function WrapStories({ data }: { data: WrapData }) {
   // Keyboard.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      music.start()
       // Let focused buttons/links handle space/enter natively (avoids double toggles).
       if ((e.key === ' ' || e.key === 'Enter') && (e.target as Element).closest('button, a')) return
       if (e.key === 'ArrowRight') next()
@@ -81,7 +92,7 @@ export default function WrapStories({ data }: { data: WrapData }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [next, prev, close])
+  }, [next, prev, close, music.start])
 
   // Preload posters so slides don't pop in.
   useEffect(() => {
@@ -110,6 +121,8 @@ export default function WrapStories({ data }: { data: WrapData }) {
   }
   const endPress = (e: React.PointerEvent, cancelled = false) => {
     if (!holdTimer.current && !didHold.current) return // press started on an interactive element
+    // First tap starts the music (pointerup counts as a user gesture on touch screens too).
+    if (!cancelled) music.start()
     if (holdTimer.current) clearTimeout(holdTimer.current)
     holdTimer.current = null
     if (didHold.current) {
@@ -129,7 +142,7 @@ export default function WrapStories({ data }: { data: WrapData }) {
     <div className="fixed inset-0 bg-black flex items-center justify-center select-none overflow-hidden">
       {/* Desktop arrows */}
       <button
-        onClick={prev}
+        onClick={() => { music.start(); prev() }}
         disabled={index === 0}
         aria-label="Anterior"
         className="hidden sm:flex absolute left-[calc(50%-min(90dvh,860px)*0.28125-4rem)] p-2 rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-0 transition"
@@ -137,7 +150,7 @@ export default function WrapStories({ data }: { data: WrapData }) {
         <ChevronLeft size={24} />
       </button>
       <button
-        onClick={next}
+        onClick={() => { music.start(); next() }}
         disabled={isLast}
         aria-label="Siguiente"
         className="hidden sm:flex absolute right-[calc(50%-min(90dvh,860px)*0.28125-4rem)] p-2 rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-0 transition"
@@ -187,6 +200,13 @@ export default function WrapStories({ data }: { data: WrapData }) {
           <div className="mt-3 flex items-center justify-between">
             <span className="text-xl leading-none" aria-label="foquito">💡</span>
             <div className="flex items-center gap-1" data-interactive>
+              <button
+                onClick={music.toggleMute}
+                aria-label={music.muted ? 'Activar sonido' : 'Silenciar'}
+                className="p-2 rounded-full hover:bg-white/10"
+              >
+                {music.muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+              </button>
               <button
                 onClick={() => setPaused((p) => !p)}
                 aria-label={paused ? 'Reanudar' : 'Pausar'}
