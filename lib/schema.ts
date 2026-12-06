@@ -64,6 +64,9 @@ export const movies = pgTable('movies', {
   releaseDate: date('release_date'),
   /** Last time the film was compared against TMDB (bulk run or manual autofill) */
   tmdbSyncedAt: timestamp('tmdb_synced_at', { withTimezone: true }),
+  // ── Added in 0004 ──
+  /** Festival, cycle or special screening: no TMDB/Letterboxd, skipped by TMDB runs and health filters */
+  isEvent: boolean('is_event').notNull().default(false),
 }, (t) => [
   unique('movies_title_unique').on(t.title),
 ]);

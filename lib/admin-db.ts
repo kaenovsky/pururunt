@@ -16,6 +16,7 @@ export interface CreateMovieInput {
   director?: string | null
   country?: string | null
   isFeatured?: boolean
+  isEvent?: boolean
   manualEdit?: boolean
   originalTitle?: string | null
   originalLanguage?: string | null
@@ -48,7 +49,7 @@ export async function updateMovie(id: number, data: Partial<CreateMovieInput>) {
 
 const AUDITED_FIELDS = [
   'title', 'originalTitle', 'posterUrl', 'synopsis', 'rating', 'durationMinutes', 'voteAverage',
-  'tmdbId', 'director', 'country', 'isFeatured', 'originalLanguage', 'releaseDate', 'genres',
+  'tmdbId', 'director', 'country', 'isFeatured', 'isEvent', 'originalLanguage', 'releaseDate', 'genres',
 ] as const satisfies readonly (keyof AdminFilm)[]
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
@@ -65,6 +66,7 @@ export function coerceFieldValue(field: string, v: unknown): unknown {
     case 'tmdbId':
       return v !== '' && Number.isFinite(Number(v)) ? Number(v) : null
     case 'isFeatured':
+    case 'isEvent':
       return v === true || v === 'true'
     case 'genres':
       return Array.isArray(v) ? v.map(String) : String(v).split(',').map((g) => g.trim()).filter(Boolean)
@@ -107,7 +109,7 @@ const DIRTY_TITLE_RE = String.raw`(\s{2}|\sC:\s*\S+$|\(\d{4}\)\s*$)`
 export const FILM_ISSUES = {
   no_poster:      { label: 'Sin póster',          where: sql`coalesce(${movies.posterUrl}, '') = ''` },
   fragile_poster: { label: 'Póster externo',      where: sql`${movies.posterUrl} <> '' and ${movies.posterUrl} !~ ${STABLE_POSTER_RE}` },
-  no_tmdb:        { label: 'Sin TMDB',            where: sql`${movies.tmdbId} is null` },
+  no_tmdb:        { label: 'Sin TMDB',            where: sql`${movies.tmdbId} is null and not ${movies.isEvent}` },
   // Has a TMDB id, was never compared, and is still missing TMDB-only data.
   // Films completed by hand don't count, even if never compared.
   not_enriched:   {
@@ -118,8 +120,9 @@ export const FILM_ISSUES = {
   duplicate:      { label: 'TMDB duplicado',      where: sql`${movies.tmdbId} in (select tmdb_id from movies where tmdb_id is not null group by tmdb_id having count(*) > 1)` },
   dirty_title:    { label: 'Título sucio',        where: sql`${movies.title} ~ ${DIRTY_TITLE_RE}` },
   no_synopsis:    { label: 'Sin sinopsis',        where: sql`coalesce(${movies.synopsis}, '') = ''` },
-  no_director:    { label: 'Sin director',        where: sql`coalesce(${movies.director}, '') = ''` },
-  no_duration:    { label: 'Sin duración',        where: sql`${movies.durationMinutes} is null` },
+  // Events (festivals, cycles) have no director or duration of their own.
+  no_director:    { label: 'Sin director',        where: sql`coalesce(${movies.director}, '') = '' and not ${movies.isEvent}` },
+  no_duration:    { label: 'Sin duración',        where: sql`${movies.durationMinutes} is null and not ${movies.isEvent}` },
 } satisfies Record<string, { label: string; where: SQL }>
 
 export type FilmIssue = keyof typeof FILM_ISSUES
@@ -132,6 +135,9 @@ export const COMPLETENESS_FIELDS = [
   ['originalLanguage', 'idioma'], ['releaseDate', 'estreno'], ['genres', 'géneros'],
 ] as const
 
+/** What still makes sense for an event: no TMDB data, director, duration… */
+export const EVENT_COMPLETENESS_FIELDS = [['posterUrl', 'póster'], ['synopsis', 'sinopsis']] as const
+
 export interface AdminFilmRow {
   id: number
   title: string
@@ -141,10 +147,13 @@ export interface AdminFilmRow {
   durationMinutes: number | null
   tmdbId: number | null
   isFeatured: boolean | null
+  isEvent: boolean
   releaseDate: string | null
   screenings: number
   lastScreening: string | null
   missing: string[]
+  /** How many fields count towards completeness (fewer for events) */
+  fieldCount: number
   issues: FilmIssue[]
 }
 
@@ -198,10 +207,12 @@ export async function getAdminFilms(opts: {
         durationMinutes: f.durationMinutes,
         tmdbId: f.tmdbId,
         isFeatured: f.isFeatured,
+        isEvent: f.isEvent,
         releaseDate: f.releaseDate,
         screenings: Number(r.screenings),
         lastScreening: r.lastScreening,
-        missing: COMPLETENESS_FIELDS.filter(([k]) => {
+        fieldCount: (f.isEvent ? EVENT_COMPLETENESS_FIELDS : COMPLETENESS_FIELDS).length,
+        missing: (f.isEvent ? EVENT_COMPLETENESS_FIELDS : COMPLETENESS_FIELDS).filter(([k]) => {
           const v = f[k]
           return v == null || v === '' || (Array.isArray(v) && v.length === 0)
         }).map(([, label]) => label),
@@ -309,6 +320,25 @@ export async function reassignScreeningsMovie(cinemaId: number, fromMovieId: num
     .returning({ id: screenings.id })
 
   return result.length
+}
+
+/** A film's screenings summarized per cinema (all time), most recent first. */
+export async function getFilmScreeningsByCinema(movieId: number) {
+  return db
+    .select({
+      cinemaId: cinemas.id,
+      cinema: cinemas.name,
+      total: sql<number>`count(*)::int`,
+      upcoming: sql<number>`(count(*) filter (where ${screenings.date} >= current_date))::int`,
+      first: sql<string>`min(${screenings.date})::text`,
+      last: sql<string>`max(${screenings.date})::text`,
+    })
+    .from(screenings)
+    .innerJoin(rooms, eq(screenings.roomId, rooms.id))
+    .innerJoin(cinemas, eq(rooms.cinemaId, cinemas.id))
+    .where(eq(screenings.movieId, movieId))
+    .groupBy(cinemas.id, cinemas.name)
+    .orderBy(sql`max(${screenings.date}) desc`)
 }
 
 export async function getMovieChanges(movieId: number, limit = 20) {

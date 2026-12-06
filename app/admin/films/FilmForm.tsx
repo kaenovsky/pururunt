@@ -109,6 +109,15 @@ export default function FilmForm({ film, action }: FilmFormProps) {
             Show in hero section (featured)
           </label>
         </div>
+
+        <div className="sm:col-span-2 flex items-start gap-3">
+          <input id="isEvent" name="isEvent" type="checkbox" defaultChecked={film?.isEvent ?? false}
+            className="h-4 w-4 mt-0.5 rounded border-neutral-300 accent-neutral-900" />
+          <label htmlFor="isEvent" className="text-sm text-neutral-700">
+            <span className="font-medium">Es un evento</span> (festival, ciclo, función especial)
+            <span className="block text-xs text-neutral-500">Sin link a Letterboxd ni datos de película; las corridas TMDB y los filtros de salud lo saltean.</span>
+          </label>
+        </div>
       </div>
 
       <div className="flex items-center gap-3 pt-2">

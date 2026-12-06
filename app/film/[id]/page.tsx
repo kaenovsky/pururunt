@@ -15,12 +15,13 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
 
   const [movie, allScreenings] = await Promise.all([
     getMovieById(id),
-    getScreenings({ movieId: Number(id) })
+    getScreenings({ movieId: Number(id), includePast: true })
   ])
 
   if (!movie) notFound()
 
   const screenings = allScreenings.filter((s) => !isScreeningPast(s.date, s.time))
+  const past = pastByCinema(allScreenings.filter((s) => isScreeningPast(s.date, s.time)))
 
   const formatDate = (dateString: string) => {
     const date = new Date(`${dateString}T12:00:00`)
@@ -71,21 +72,24 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
             </h1>
 
             <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-600 mb-8 font-medium">
-                {movie.director && (
+                {movie.is_event && (
+                  <span className="text-xs uppercase tracking-widest font-bold text-violet-700 bg-violet-50 rounded px-2 py-1">Evento</span>
+                )}
+                {!movie.is_event && movie.director && (
                 <span className="flex items-center gap-1">
                     <span className="text-neutral-400 font-normal">Dir.</span> 
                     <span className="text-black border-b border-neutral-200 pb-0.5">{movie.director}</span>
                 </span>
                 )}
         
-                {movie.country && (
+                {!movie.is_event && movie.country && (
                 <>
                     <span className="text-neutral-300">•</span>
                     <span>{formatCountry(movie.country)}</span>
                 </>
                 )}
 
-                {movie.duration && (
+                {!movie.is_event && movie.duration && (
                 <>
                     <span className="text-neutral-300">•</span>
                     <span>{movie.duration} min</span>
@@ -154,10 +158,74 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
                 ))}
               </div>
             )}
+
+            {past.length > 0 && (
+              <section className="mt-12">
+                <h3 className="text-sm font-bold uppercase tracking-widest text-neutral-400 mb-4 border-b border-neutral-100 pb-2">
+                  Se proyectó en
+                </h3>
+                <ul className="space-y-4">
+                  {past.map((c) => (
+                    <li key={c.cinema}>
+                      <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                        <span className="font-bold text-neutral-900">{c.cinema}</span>
+                        <span className="text-neutral-500">
+                          {c.count} {c.count === 1 ? 'función' : 'funciones'} · {c.range}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {c.days.map((d) => (
+                          <span key={d} className="text-xs text-neutral-500 bg-neutral-100 rounded px-1.5 py-0.5">
+                            {shortDate(d)}
+                          </span>
+                        ))}
+                        {c.moreDays > 0 && (
+                          <span className="text-xs text-neutral-400 px-1 py-0.5">y {c.moreDays} días más</span>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </article>
         </div>
       </main>
       <Footer />
     </div>
   )
+}
+
+const MAX_DAYS = 8
+const thisYear = new Date().getFullYear()
+
+/** "14 nov", plus the year when it isn't the current one */
+function shortDate(date: string) {
+  const d = new Date(`${date}T12:00:00`)
+  return d.toLocaleDateString('es-AR', {
+    day: 'numeric',
+    month: 'short',
+    ...(d.getFullYear() !== thisYear && { year: 'numeric' }),
+  })
+}
+
+/** Past screenings summarized per cinema: count, date range and the most recent days. Most recent cinema first. */
+function pastByCinema(list: { cinema: string; date: string }[]) {
+  const groups = new Map<string, string[]>()
+  for (const s of list) groups.set(s.cinema, [...(groups.get(s.cinema) ?? []), s.date])
+  return [...groups.entries()]
+    .map(([cinema, dates]) => {
+      const days = [...new Set(dates)].sort().reverse()
+      const first = days[days.length - 1]
+      const last = days[0]
+      return {
+        cinema,
+        count: dates.length,
+        last,
+        range: first === last ? shortDate(last) : `del ${shortDate(first)} al ${shortDate(last)}`,
+        days: days.slice(0, MAX_DAYS),
+        moreDays: Math.max(0, days.length - MAX_DAYS),
+      }
+    })
+    .sort((a, b) => b.last.localeCompare(a.last))
 }

@@ -11,6 +11,8 @@ export interface SlideProps {
   paused: boolean
   reduceMotion: boolean
   restart: () => void
+  /** Intro only: the browser needs a first tap before the music can play */
+  awaitingStart?: boolean
 }
 export type Slide = ComponentType<SlideProps>
 
@@ -100,7 +102,7 @@ function BlurredPoster({ film }: { film: WrapFilm }) {
 
 // ── Slides ─────────────────────────────────────────────────────────────────
 
-const Intro: Slide = ({ data }) => (
+const Intro: Slide = ({ data, awaitingStart }) => (
   <Frame glow="#D97706" className="justify-center items-center text-center">
     <Rise>
       <motion.div
@@ -119,7 +121,17 @@ const Intro: Slide = ({ data }) => (
       <p className="mt-8 text-white/70 max-w-64 mx-auto">El año en los cines chiquitos de Buenos Aires.</p>
     </Rise>
     <Rise delay={1} className="absolute bottom-10 inset-x-0">
-      <p className="text-xs text-white/40">Tocá para avanzar · mantené para pausar</p>
+      {awaitingStart ? (
+        <motion.p
+          className="text-sm font-bold text-amber-200"
+          animate={{ opacity: [0.6, 1, 0.6] }}
+          transition={{ duration: 1.8, repeat: Infinity }}
+        >
+          🔊 Tocá para empezar
+        </motion.p>
+      ) : (
+        <p className="text-xs text-white/40">Tocá para avanzar · mantené para pausar</p>
+      )}
     </Rise>
   </Frame>
 )

@@ -91,10 +91,9 @@ export function formatDayInSpanish(dateString: string): string {
     return formatted;
 }
 
+/** Letterboxd film page by TMDB id, or a title search when there's none. */
 export function getLetterboxdUrl(title: string, tmdbId?: number | null): string {
-    if (tmdbId) {
-        return `https://letterboxd.com/tmdb/${tmdbId}`;
-    } else {
-        return `https://letterboxd.com/search/${encodeURIComponent(title)}`;
-    }
+    return tmdbId
+        ? `https://letterboxd.com/tmdb/${tmdbId}`
+        : `https://letterboxd.com/search/${encodeURIComponent(title)}`;
 }

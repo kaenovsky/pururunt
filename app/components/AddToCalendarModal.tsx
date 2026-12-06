@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
-import { getCalendarUrlsFromScreening, getLetterboxdUrl, formatDayInSpanish } from '@/lib/calendar-url'
+import { getCalendarUrlsFromScreening, formatDayInSpanish } from '@/lib/calendar-url'
+import LetterboxdLink from './LetterboxdLink'
 import { Calendar, Mail, Link as LinkIcon, Download, Check, ExternalLink, Clock, Film } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { Screening } from '@/lib/types'
@@ -106,16 +107,7 @@ export default function AddToCalendarModal({ screening, isOpen, onClose }: AddTo
                 <div className="p-4 border-t border-gray-100 mt-2 space-y-2">
                      <p className="text-sm font-semibold text-neutral-600 mb-1">Compartir y referencias</p>
 
-                    <a 
-                        href={getLetterboxdUrl(screening.title, screening.tmdb_id)}
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className={`btn-action-minimal`}
-                    >
-                        <Film size={20} className="text-neutral-600" />
-                        <span>Ver ficha en Letterboxd</span>
-                        <ExternalLink size={14} className="ml-auto text-neutral-400" />
-                    </a>
+                    <LetterboxdLink title={screening.title} tmdbId={screening.tmdb_id} isEvent={screening.is_event} />
 
                     <button 
                         onClick={handleCopy} 

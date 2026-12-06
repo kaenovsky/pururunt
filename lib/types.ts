@@ -17,6 +17,8 @@ export interface Screening {
   format: string | null;
   director: string | null;
   country: string | null;
+  /** Festival, cycle or special screening (no TMDB/Letterboxd) */
+  is_event: boolean;
 }
 
 export interface Movie {
@@ -32,6 +34,8 @@ export interface Movie {
   country: string | null;
   isFeatured: boolean | null;
   manualEdit: boolean | null;
+  /** Festival, cycle or special screening (no TMDB/Letterboxd) */
+  is_event: boolean;
 }
 
 export interface ArchivedMovie extends Movie {
