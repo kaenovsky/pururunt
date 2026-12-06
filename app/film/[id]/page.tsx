@@ -6,6 +6,7 @@ import Footer from '@/app/components/Footer'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Poster from '@/app/components/Poster'
+import { formatCountry } from '@/lib/country'
 
 export const revalidate = 3600
 
@@ -80,7 +81,7 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
                 {movie.country && (
                 <>
                     <span className="text-neutral-300">•</span>
-                    <span>{movie.country}</span>
+                    <span>{formatCountry(movie.country)}</span>
                 </>
                 )}
 

@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import Link from 'next/link'
 import type { ArchivedMovie } from '@/lib/types'
 import Poster from '@/app/components/Poster'
+import { formatCountry } from '@/lib/country'
 
 interface FilmDetailModalProps {
   film: ArchivedMovie
@@ -47,7 +48,7 @@ export default function FilmDetailModal({ film, isOpen, onClose }: FilmDetailMod
                   {film.country && (
                     <>
                       <span className="text-neutral-300">•</span>
-                      <span>{film.country}</span>
+                      <span>{formatCountry(film.country)}</span>
                     </>
                   )}
                   {film.duration && (

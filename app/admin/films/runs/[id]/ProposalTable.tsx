@@ -14,6 +14,7 @@ export interface ProposalRow {
     proposedValue: unknown
     message: string | null
     status: string
+    decidedBy?: string | null
   }
   title: string
   posterUrl: string | null
@@ -21,10 +22,16 @@ export interface ProposalRow {
 
 interface Props {
   runId: number
-  kind: 'fill' | 'conflict'
+  kind: 'match' | 'fill' | 'conflict'
   fieldKey: string | null
   rows: ProposalRow[]
   editable: boolean
+}
+
+const DECIDED_BY: Record<string, [string, string]> = {
+  rule: ['regla', 'bg-neutral-100 text-neutral-600'],
+  ai: ['IA', 'bg-violet-100 text-violet-800'],
+  user: ['vos', 'bg-sky-100 text-sky-800'],
 }
 
 const STATUS: Record<string, [string, string]> = {
@@ -39,6 +46,11 @@ export default function ProposalTable({ runId, kind, fieldKey, rows, editable }:
   // Optimistic status overrides while the server action runs.
   const [overrides, setOverrides] = useState<Record<number, string>>({})
   const statusOf = (r: ProposalRow) => overrides[r.p.id] ?? r.p.status
+  // Keep decided rows on screen (e.g. with "solo pendientes") until the page/filter changes;
+  // the parent remounts this component with a new key then.
+  const [initial] = useState(rows)
+  const fresh = new Map(rows.map((r) => [r.p.id, r]))
+  const shown = initial.map((r) => fresh.get(r.p.id) ?? r)
 
   function toggle(r: ProposalRow) {
     const next = statusOf(r) === 'accepted' ? 'rejected' : 'accepted'
@@ -47,7 +59,7 @@ export default function ProposalTable({ runId, kind, fieldKey, rows, editable }:
   }
 
   function bulk(status: 'accepted' | 'rejected') {
-    setOverrides(Object.fromEntries(rows.map((r) => [r.p.id, status])))
+    setOverrides(Object.fromEntries(shown.map((r) => [r.p.id, status])))
     startTransition(async () => {
       await bulkStatusAction(runId, kind, fieldKey, status)
       setOverrides({})
@@ -58,7 +70,7 @@ export default function ProposalTable({ runId, kind, fieldKey, rows, editable }:
 
   return (
     <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden">
-      {editable && rows.length > 0 && (
+      {editable && shown.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-neutral-50 border-b border-neutral-200">
           <p className="text-xs text-neutral-500">Acciones sobre todas las propuestas {scope} (todas las páginas):</p>
           <div className="flex gap-2">
@@ -78,14 +90,14 @@ export default function ProposalTable({ runId, kind, fieldKey, rows, editable }:
           <tr>
             <th className="w-10 px-3 py-2" />
             <th className="text-left px-3 py-2 font-semibold">Película</th>
-            <th className="text-left px-3 py-2 font-semibold">Campo</th>
-            {kind === 'conflict' && <th className="text-left px-3 py-2 font-semibold">Actual</th>}
+            {kind !== 'match' && <th className="text-left px-3 py-2 font-semibold">Campo</th>}
+            {kind !== 'fill' && <th className="text-left px-3 py-2 font-semibold">Actual</th>}
             <th className="text-left px-3 py-2 font-semibold">TMDB</th>
             <th className="text-left px-3 py-2 font-semibold">Estado</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-neutral-100">
-          {rows.map((r) => {
+          {shown.map((r) => {
             const st = statusOf(r)
             const field = fieldByColumn(r.p.field ?? '')
             const canToggle = editable && st !== 'applied'
@@ -106,19 +118,26 @@ export default function ProposalTable({ runId, kind, fieldKey, rows, editable }:
                     </Link>
                   </div>
                 </td>
-                <td className="px-3 py-2 align-top whitespace-nowrap font-medium">{field?.label ?? r.p.field}</td>
-                {kind === 'conflict' && (
-                  <td className="px-3 py-2 align-top max-w-60"><Value v={r.p.currentValue} image={field?.image} /></td>
+                {kind !== 'match' && <td className="px-3 py-2 align-top whitespace-nowrap font-medium">{field?.label ?? r.p.field}</td>}
+                {kind !== 'fill' && (
+                  <td className="px-3 py-2 align-top max-w-60">
+                    {kind === 'match' ? <TmdbLink v={r.p.currentValue} /> : <Value v={r.p.currentValue} image={field?.image} />}
+                  </td>
                 )}
-                <td className="px-3 py-2 align-top max-w-60">
-                  <Value v={r.p.proposedValue} image={field?.image} />
-                  {r.p.message && <p className="mt-1 text-[11px] text-amber-700">{r.p.message}</p>}
+                <td className="px-3 py-2 align-top max-w-72">
+                  {kind === 'match' ? <TmdbLink v={r.p.proposedValue} /> : <Value v={r.p.proposedValue} image={field?.image} />}
+                  {r.p.message && <p className={`mt-1 text-[11px] ${st === 'pending' ? 'text-amber-700' : 'text-neutral-500'}`}>{r.p.message}</p>}
                 </td>
-                <td className={`px-3 py-2 align-top font-semibold ${stCls}`}>{stLabel}</td>
+                <td className="px-3 py-2 align-top">
+                  <span className={`font-semibold ${stCls}`}>{stLabel}</span>
+                  {r.p.decidedBy && DECIDED_BY[r.p.decidedBy] && (
+                    <span className={`ml-1 px-1 py-px rounded text-[10px] font-semibold ${DECIDED_BY[r.p.decidedBy][1]}`}>{DECIDED_BY[r.p.decidedBy][0]}</span>
+                  )}
+                </td>
               </tr>
             )
           })}
-          {rows.length === 0 && (
+          {shown.length === 0 && (
             <tr>
               <td colSpan={6} className="px-4 py-10 text-center text-neutral-400">Nada por acá.</td>
             </tr>
@@ -126,6 +145,15 @@ export default function ProposalTable({ runId, kind, fieldKey, rows, editable }:
         </tbody>
       </table>
     </div>
+  )
+}
+
+function TmdbLink({ v }: { v: unknown }) {
+  if (v == null || v === '') return <span className="text-neutral-400">sin TMDB</span>
+  return (
+    <a href={`https://www.themoviedb.org/movie/${v}`} target="_blank" rel="noopener noreferrer" className="underline tabular-nums">
+      {String(v)}
+    </a>
   )
 }
 

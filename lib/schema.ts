@@ -115,8 +115,6 @@ export const enrichmentRuns = pgTable('enrichment_runs', {
   status: varchar('status', { length: 20 }).notNull().default('running'),
   total: integer('total').notNull().default(0),
   processed: integer('processed').notNull().default(0),
-  /** UNUSED (snapshots were dropped; undo uses movie_changes). Drop in the next migration. */
-  backupUrl: text('backup_url'),
   notes: text('notes'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   finishedAt: timestamp('finished_at', { withTimezone: true }),
@@ -128,7 +126,7 @@ export const enrichmentProposals = pgTable('enrichment_proposals', {
   id: serial('id').primaryKey(),
   runId: integer('run_id').notNull().references(() => enrichmentRuns.id, { onDelete: 'cascade' }),
   movieId: integer('movie_id').notNull().references(() => movies.id, { onDelete: 'cascade' }),
-  /** fill (empty field, safe) | conflict (would overwrite) | issue (needs manual action) */
+  /** fill (empty field) | conflict (would overwrite) | match (TMDB id change / not on TMDB) | issue (manual) | compared (marker) */
   kind: varchar('kind', { length: 20 }).notNull(),
   /** movies column for fill/conflict; null for issues */
   field: varchar('field', { length: 50 }),
@@ -139,6 +137,8 @@ export const enrichmentProposals = pgTable('enrichment_proposals', {
   message: text('message'),
   /** pending | accepted | rejected | applied */
   status: varchar('status', { length: 20 }).notNull().default('pending'),
+  /** Who set the status: rule | ai | user (added in 0002) */
+  decidedBy: varchar('decided_by', { length: 10 }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
   index('idx_enrichment_proposals_run').on(t.runId),

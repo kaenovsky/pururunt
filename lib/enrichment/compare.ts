@@ -3,6 +3,7 @@
 // always agree on what counts as empty, equal or a conflict.
 
 import type { TmdbDetails } from '@/lib/scraper/tmdb'
+import { normalizeCountries } from '@/lib/country'
 
 export type RowStatus = 'fill' | 'conflict' | 'same' | 'missing'
 
@@ -40,7 +41,7 @@ export const COMPARE_FIELDS: CompareField[] = [
   {
     name: 'duration', column: 'durationMinutes', label: 'Duración',
     fromTmdb: (d) => (d.runtime != null ? String(d.runtime) : null),
-    note: (_, s) => (s === 'conflict' ? 'Puede ser otro corte: la duración del cine suele ser la buena' : undefined),
+    note: (_, s) => (s === 'conflict' ? 'Criterio: prima la de TMDB (salvo que sea otra película)' : undefined),
   },
   // The DB stores numeric(3,1) and the input has step=0.1, so round TMDB's 7.012 → 7.0
   {
@@ -72,6 +73,8 @@ export function normalize(column: CompareColumn, v: string) {
   if (column === 'durationMinutes' || column === 'voteAverage') return t === '' ? '' : String(Number(t))
   if (column === 'genres') return t.split(',').map((g) => g.trim().toLowerCase()).filter(Boolean).sort().join(',')
   if (column === 'title' || column === 'originalTitle') return stripAccents(t.toLowerCase())
+  // "Argentina" and "AR" are the same country
+  if (column === 'country') return (normalizeCountries(t) ?? t).toLowerCase()
   return t.toLowerCase()
 }
 

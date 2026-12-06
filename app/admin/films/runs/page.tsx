@@ -70,8 +70,8 @@ export default async function RunsPage() {
                   </td>
                   <td className="px-4 py-3 tabular-nums text-neutral-600">{r.processed}/{r.total}</td>
                   <td className="px-4 py-3 text-xs text-neutral-600">
-                    {n('fill')} rellenos · {n('conflict')} conflictos · {n('issue')} problemas
-                    {r.status === 'applied' && <span className="text-green-700"> · {n('fill', 'applied') + n('conflict', 'applied')} aplicadas</span>}
+                    {n('match') > 0 && <>{n('match')} TMDB · </>}{n('fill')} rellenos · {n('conflict')} conflictos · {n('issue')} problemas
+                    {r.status === 'applied' && <span className="text-green-700"> · {n('match', 'applied') + n('fill', 'applied') + n('conflict', 'applied')} aplicadas</span>}
                   </td>
                 </tr>
               )

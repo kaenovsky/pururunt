@@ -1,5 +1,6 @@
 import 'server-only'
 import type { ScrapedMovie, EnrichedMovie } from './types'
+import { isLatin } from '@/lib/enrichment/names'
 
 interface TmdbSearchResult {
   id: number
@@ -30,8 +31,9 @@ interface TmdbMovieDetails {
   runtime?: number | null
   release_date?: string
   origin_country?: string[]
+  production_countries?: { iso_3166_1?: string }[]
   genres?: { id: number; name: string }[]
-  credits?: { crew?: { job?: string; name?: string }[] }
+  credits?: { crew?: { id?: number; job?: string; name?: string }[] }
   translations?: { translations?: TmdbTranslation[] }
 }
 
@@ -46,9 +48,12 @@ export interface TmdbDetails {
   posterUrl: string | null
   voteAverage: string | null
   director: string | null
+  /** Some director name was in another script and was replaced by an alias (or left as is) */
+  directorTransliterated: boolean
   runtime: number | null
   country: string | null
-  /** ISO 639-1, e.g. "fr" */
+  /** Origin + production countries (ISO codes), to accept co-productions as listed by the cinema */
+  countries: string[]
   originalLanguage: string | null
   /** YYYY-MM-DD */
   releaseDate: string | null
@@ -82,6 +87,26 @@ function pickSpanish(translations: TmdbTranslation[], key: 'title' | 'overview')
   return null
 }
 
+export { isLatin }
+
+/**
+ * TMDB keeps person names in their original script ("蔡明亮"). For those, use a
+ * Latin-script alias from the person's also_known_as ("Tsai Ming-liang").
+ */
+async function latinName(name: string, personId: number | undefined, apiKey: string): Promise<string> {
+  if (isLatin(name) || !personId) return name
+  try {
+    const url = new URL(`https://api.themoviedb.org/3/person/${personId}`)
+    url.searchParams.set('api_key', apiKey)
+    const res = await fetch(url, { cache: 'no-store' })
+    if (!res.ok) return name
+    const person = (await res.json()) as { also_known_as?: string[] }
+    return person.also_known_as?.find((a) => isLatin(a)) ?? name
+  } catch {
+    return name
+  }
+}
+
 // The search endpoint doesn't return crew or runtime, so director/duration need a
 // second request. Exported on its own so a manually entered TMDB ID can reuse it.
 export async function fetchTmdbDetails(tmdbId: number): Promise<TmdbDetails | null> {
@@ -98,9 +123,9 @@ export async function fetchTmdbDetails(tmdbId: number): Promise<TmdbDetails | nu
     if (!res.ok) return null
 
     const data = (await res.json()) as TmdbMovieDetails
-    const directors = [...new Set(
-      (data.credits?.crew ?? []).filter((c) => c.job === 'Director' && c.name).map((c) => c.name as string)
-    )]
+    const crewDirectors = (data.credits?.crew ?? []).filter((c) => c.job === 'Director' && c.name)
+    const directors = [...new Set(await Promise.all(crewDirectors.map((c) => latinName(c.name as string, c.id, apiKey))))]
+    const directorTransliterated = crewDirectors.some((c) => !isLatin(c.name as string))
 
     // With language=es-AR TMDB silently falls back to the original title and an
     // empty overview when there's no es-AR translation, so check the translations.
@@ -116,8 +141,10 @@ export async function fetchTmdbDetails(tmdbId: number): Promise<TmdbDetails | nu
       posterUrl: posterUrl(data.poster_path),
       voteAverage: data.vote_average ? String(data.vote_average) : null,
       director: directors.length > 0 ? directors.join(', ') : null,
+      directorTransliterated,
       runtime: data.runtime || null, // TMDB uses 0 for "unknown"
       country: data.origin_country?.[0] ?? null,
+      countries: [...new Set([...(data.origin_country ?? []), ...(data.production_countries ?? []).map((c) => c.iso_3166_1 ?? '')].filter(Boolean))],
       originalLanguage: data.original_language || null,
       releaseDate: data.release_date || null,
       genres: (data.genres ?? []).map((g) => g.name).filter(Boolean),
