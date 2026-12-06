@@ -2,7 +2,7 @@ import 'server-only';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { movies, screenings, rooms, cinemas } from './schema';
-import { eq, and, gte, asc, sql, ilike, count, isNotNull, ne } from 'drizzle-orm';
+import { eq, and, gte, lt, asc, desc, or, sql, ilike, count, isNotNull, ne } from 'drizzle-orm';
 import { cache } from 'react';
 import type { Screening, Movie, Cinema, Room, ArchivedMovie } from './types';
 
@@ -73,30 +73,43 @@ export interface ScreeningFilters {
   movieId?: number;
   date?: string;        // YYYY-MM-DD; omit to default to upcoming (≥ today)
   includePast?: boolean; // skip the CURRENT_DATE lower bound
+  pastOnly?: boolean;    // only screenings before today
+  /** Matches the film title or the cinema name */
+  search?: string;
+  order?: 'asc' | 'desc';
   limit?: number;
   offset?: number;
 }
 
-export async function getScreenings(filters?: ScreeningFilters): Promise<Screening[]> {
+function screeningWhere(filters?: ScreeningFilters) {
   const dateCond = filters?.date
     ? eq(screenings.date, filters.date)
-    : filters?.includePast
-      ? undefined
-      : gte(screenings.date, sql`CURRENT_DATE`);
+    : filters?.pastOnly
+      ? lt(screenings.date, sql`CURRENT_DATE`)
+      : filters?.includePast
+        ? undefined
+        : gte(screenings.date, sql`CURRENT_DATE`);
+  const search = filters?.search?.trim();
 
+  return and(
+    dateCond,
+    filters?.cinemaId ? eq(cinemas.id, filters.cinemaId) : undefined,
+    filters?.cinema   ? ilike(cinemas.name, `%${filters.cinema}%`) : undefined,
+    filters?.movieId  ? eq(screenings.movieId, filters.movieId) : undefined,
+    search ? or(ilike(movies.title, `%${search}%`), ilike(cinemas.name, `%${search}%`)) : undefined,
+  );
+}
+
+export async function getScreenings(filters?: ScreeningFilters): Promise<Screening[]> {
+  const dir = filters?.order === 'desc' ? desc : asc;
   const q = db
     .select(screeningColumns)
     .from(screenings)
     .innerJoin(movies, eq(screenings.movieId, movies.id))
     .innerJoin(rooms, eq(screenings.roomId, rooms.id))
     .innerJoin(cinemas, eq(rooms.cinemaId, cinemas.id))
-    .where(and(
-      dateCond,
-      filters?.cinemaId ? eq(cinemas.id, filters.cinemaId) : undefined,
-      filters?.cinema   ? ilike(cinemas.name, `%${filters.cinema}%`) : undefined,
-      filters?.movieId  ? eq(screenings.movieId, filters.movieId) : undefined,
-    ))
-    .orderBy(asc(screenings.date), asc(screenings.time), asc(cinemas.name));
+    .where(screeningWhere(filters))
+    .orderBy(dir(screenings.date), dir(screenings.time), asc(cinemas.name));
 
   if (filters?.limit !== undefined) {
     return q.limit(filters.limit).offset(filters.offset ?? 0);
@@ -104,25 +117,14 @@ export async function getScreenings(filters?: ScreeningFilters): Promise<Screeni
   return q;
 }
 
-export async function getScreeningsCount(filters?: Omit<ScreeningFilters, 'limit' | 'offset'>): Promise<number> {
-  const dateCond = filters?.date
-    ? eq(screenings.date, filters.date)
-    : filters?.includePast
-      ? undefined
-      : gte(screenings.date, sql`CURRENT_DATE`);
-
+export async function getScreeningsCount(filters?: Omit<ScreeningFilters, 'limit' | 'offset' | 'order'>): Promise<number> {
   const result = await db
     .select({ value: count() })
     .from(screenings)
     .innerJoin(movies, eq(screenings.movieId, movies.id))
     .innerJoin(rooms, eq(screenings.roomId, rooms.id))
     .innerJoin(cinemas, eq(rooms.cinemaId, cinemas.id))
-    .where(and(
-      dateCond,
-      filters?.cinemaId ? eq(cinemas.id, filters.cinemaId) : undefined,
-      filters?.cinema   ? ilike(cinemas.name, `%${filters.cinema}%`) : undefined,
-      filters?.movieId  ? eq(screenings.movieId, filters.movieId) : undefined,
-    ));
+    .where(screeningWhere(filters));
   return result[0].value;
 }
 

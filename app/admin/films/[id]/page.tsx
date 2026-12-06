@@ -1,4 +1,4 @@
-import { getAdminFilmById, getMovieChanges } from '@/lib/admin-db'
+import { getAdminFilmById, getMovieChanges, getFilmScreeningsByCinema } from '@/lib/admin-db'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ExternalLink } from 'lucide-react'
@@ -25,7 +25,8 @@ export default async function EditFilmPage({ params }: { params: Promise<{ id: s
   const film = await getAdminFilmById(Number(id))
   if (!film) notFound()
 
-  const changes = await getMovieChanges(film.id)
+  const [changes, byCinema] = await Promise.all([getMovieChanges(film.id), getFilmScreeningsByCinema(film.id)])
+  const totalScreenings = byCinema.reduce((n, c) => n + c.total, 0)
   const action = updateFilmAction.bind(null, film.id)
 
   return (
@@ -39,6 +40,40 @@ export default async function EditFilmPage({ params }: { params: Promise<{ id: s
       </div>
 
       <FilmForm film={film} action={action} />
+
+      <section className="mt-12 max-w-3xl">
+        <div className="flex items-baseline justify-between mb-3">
+          <h2 className="text-sm font-semibold text-neutral-700">
+            Funciones {totalScreenings > 0 && <span className="font-normal text-neutral-400">({totalScreenings})</span>}
+          </h2>
+          {totalScreenings > 0 && (
+            <Link href={`/admin/screenings?film=${film.id}&when=all`} className="text-sm text-neutral-500 hover:text-neutral-900">
+              Ver todas →
+            </Link>
+          )}
+        </div>
+        {byCinema.length === 0 ? (
+          <p className="text-sm text-neutral-400">Sin funciones asociadas.</p>
+        ) : (
+          <div className="bg-white rounded-xl border border-neutral-200 divide-y divide-neutral-100">
+            {byCinema.map((c) => (
+              <Link
+                key={c.cinemaId}
+                href={`/admin/screenings?film=${film.id}&cinema=${c.cinemaId}&when=all`}
+                className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3 text-sm hover:bg-neutral-50"
+              >
+                <span className="font-medium text-neutral-900">{c.cinema}</span>
+                <span className="text-neutral-500">
+                  {c.total} {c.total === 1 ? 'función' : 'funciones'} · {c.first === c.last ? shortDate(c.first) : `${shortDate(c.first)} – ${shortDate(c.last)}`}
+                </span>
+                {c.upcoming > 0 && (
+                  <span className="text-xs font-medium text-emerald-700 bg-emerald-50 rounded px-1.5 py-0.5">{c.upcoming} próximas</span>
+                )}
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section className="mt-12 max-w-3xl">
         <h2 className="text-sm font-semibold text-neutral-700 mb-3">Historial de cambios</h2>
@@ -76,3 +111,6 @@ export default async function EditFilmPage({ params }: { params: Promise<{ id: s
     </div>
   )
 }
+
+const shortDate = (date: string) =>
+  new Date(`${date}T12:00:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' })

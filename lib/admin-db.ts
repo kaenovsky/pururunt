@@ -322,6 +322,25 @@ export async function reassignScreeningsMovie(cinemaId: number, fromMovieId: num
   return result.length
 }
 
+/** A film's screenings summarized per cinema (all time), most recent first. */
+export async function getFilmScreeningsByCinema(movieId: number) {
+  return db
+    .select({
+      cinemaId: cinemas.id,
+      cinema: cinemas.name,
+      total: sql<number>`count(*)::int`,
+      upcoming: sql<number>`(count(*) filter (where ${screenings.date} >= current_date))::int`,
+      first: sql<string>`min(${screenings.date})::text`,
+      last: sql<string>`max(${screenings.date})::text`,
+    })
+    .from(screenings)
+    .innerJoin(rooms, eq(screenings.roomId, rooms.id))
+    .innerJoin(cinemas, eq(rooms.cinemaId, cinemas.id))
+    .where(eq(screenings.movieId, movieId))
+    .groupBy(cinemas.id, cinemas.name)
+    .orderBy(sql`max(${screenings.date}) desc`)
+}
+
 export async function getMovieChanges(movieId: number, limit = 20) {
   return db
     .select()
