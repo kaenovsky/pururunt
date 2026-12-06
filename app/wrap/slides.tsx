@@ -161,32 +161,6 @@ const Totals: Slide = ({ data, reduceMotion }) => (
   </Frame>
 )
 
-const Minutes: Slide = ({ data, reduceMotion }) => {
-  const hours = Math.round(data.totals.minutes / 60)
-  const days = Math.round(data.totals.minutes / 60 / 24)
-  return (
-    <Frame glow="#0891B2" className="justify-center">
-      <Rise>
-        <Kicker>Si las veías todas, una atrás de otra</Kicker>
-      </Rise>
-      <Rise delay={0.15}>
-        <p className="text-7xl font-black tracking-tighter leading-none">
-          <CountUp value={data.totals.minutes} reduceMotion={reduceMotion} duration={2} />
-        </p>
-        <p className="text-2xl font-bold mt-1">minutos de cine</p>
-      </Rise>
-      <Rise delay={0.8} className="mt-10 space-y-2 text-xl">
-        <p>
-          o <span className="font-black text-cyan-300">{fmt(hours)} horas</span>,
-        </p>
-        <p>
-          o <span className="font-black text-cyan-300">{fmt(days)} días</span> seguidos sin salir de la sala.
-        </p>
-      </Rise>
-    </Frame>
-  )
-}
-
 const FilmOfYear: Slide = ({ data }) => {
   const film = data.filmOfYear
   const inAll = film.cinemas.length === data.totals.cinemas
@@ -251,7 +225,7 @@ const Top: Slide = ({ data }) => {
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.15, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div className="relative shrink-0">
+          <div className="relative shrink-0 mt-4">
             <Poster film={first} className="w-32 aspect-2/3" />
             <span className="absolute -top-3 -left-3 w-10 h-10 rounded-full bg-red-500 flex items-center justify-center text-xl font-black shadow-lg">1</span>
           </div>
@@ -318,6 +292,39 @@ const Cinemas: Slide = ({ data }) => {
   )
 }
 
+const Favorites: Slide = ({ data }) => {
+  const fav = data.favorites
+  return (
+    <Frame glow="#0891B2">
+      <Rise>
+        <Kicker>Cada sala es un mundo</Kicker>
+        <h2 className="text-3xl font-black tracking-tight leading-tight mb-6">Favoritas por cine</h2>
+      </Rise>
+      <div className="space-y-3">
+        {fav.cinemas.map((c, i) => (
+          <Rise key={c.name} delay={0.3 + i * 0.15}>
+            <div className="flex items-center gap-4 rounded-2xl bg-white/[0.07] border border-white/10 p-3">
+              <Poster film={c.film} className="w-14 aspect-2/3 shrink-0 text-[6px]!" />
+              <div className="flex-1 min-w-0">
+                <p className="text-[11px] uppercase tracking-widest text-white/50">{c.name}</p>
+                <p className="font-black leading-tight line-clamp-2">{c.film.title}</p>
+                <p className="text-sm text-cyan-300 font-bold tabular-nums mt-0.5">{fmt(c.screeningsHere)} funciones</p>
+              </div>
+            </div>
+          </Rise>
+        ))}
+      </div>
+      {fav.inAll > 0 && (
+        <Rise delay={0.9} className="mt-6">
+          <p className="text-white/70">
+            Y <span className="font-black text-white">{fmt(fav.inAll)}</span> películas pasaron por los {data.totals.cinemas}.
+          </p>
+        </Rise>
+      )}
+    </Frame>
+  )
+}
+
 const Languages: Slide = ({ data }) => {
   const items = data.languages ?? []
   const max = items[0]?.count ?? 1
@@ -341,11 +348,18 @@ const Languages: Slide = ({ data }) => {
           >
             {it.name}
             <sup className="text-xs font-bold text-white/50 ml-1 align-super">{it.count}</sup>
+            {!!it.codes?.length && (
+              <span className="block text-base leading-none mt-1.5 tracking-normal" aria-hidden>
+                {it.codes.slice(0, 6).map(flag).join(' ')}
+              </span>
+            )}
           </motion.span>
         ))}
       </div>
       <Rise delay={1.2} className="mt-10">
-        <p className="text-white/60 text-sm">Según el idioma original de cada film.</p>
+        <p className="text-white/60 text-sm">
+          Según el idioma original de cada película. Las banderas son el país que la produjo, que no siempre es donde se habla.
+        </p>
       </Rise>
     </Frame>
   )
@@ -358,8 +372,9 @@ function flag(code?: string) {
 }
 
 const Countries: Slide = ({ data }) => {
-  const [first, ...rest] = data.countries ?? []
-  if (!first) return null
+  const c = data.countries!
+  const several = c.top.filter((it) => it.count > 1)
+  const single = c.top.filter((it) => it.count === 1)
   return (
     <Frame glow="#2563EB">
       <Rise>
@@ -371,25 +386,40 @@ const Countries: Slide = ({ data }) => {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 0.15, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
       >
-        <span className="text-8xl leading-none">{flag(first.code) || '🌍'}</span>
+        <span className="text-8xl leading-none">{flag(c.home.code)}</span>
         <div>
-          <p className="text-3xl font-black tracking-tight leading-tight">{first.name}</p>
-          <p className="text-blue-300 font-black text-xl">{fmt(first.count)} películas</p>
+          <p className="text-3xl font-black tracking-tight leading-tight">{fmt(c.home.count)} argentinas</p>
+          <p className="text-blue-300 font-bold">cine nacional en pantalla</p>
         </div>
       </motion.div>
-      <div className="grid grid-cols-2 gap-3 mt-8">
-        {rest.map((c, i) => (
-          <Rise key={c.name} delay={0.5 + i * 0.12}>
-            <div className="rounded-xl bg-white/10 p-3 flex items-center gap-3">
-              <span className="text-4xl leading-none">{flag(c.code) || '🌍'}</span>
+      <Rise delay={0.4} className="mt-8 mb-3">
+        <p className="text-lg">
+          y <span className="font-black">{fmt(c.foreignFilms)} extranjeras</span> de {fmt(c.foreignCountries)} países
+        </p>
+      </Rise>
+      <div className="grid grid-cols-3 gap-2">
+        {several.map((it, i) => (
+          <Rise key={it.name} delay={0.6 + i * 0.05}>
+            <div className="rounded-xl bg-white/10 px-2 py-2 flex items-center gap-2">
+              <span className="text-2xl leading-none">{flag(it.code) || '🌍'}</span>
               <div className="min-w-0">
-                <p className="font-bold text-sm leading-tight truncate">{c.name}</p>
-                <p className="text-xs text-white/60 tabular-nums">{fmt(c.count)} films</p>
+                <p className="font-bold text-[11px] leading-tight truncate">{it.name}</p>
+                <p className="text-[10px] text-white/60 tabular-nums">
+                  {fmt(it.count)} {it.count === 1 ? 'película' : 'películas'}
+                </p>
               </div>
             </div>
           </Rise>
         ))}
       </div>
+      {single.length > 0 && (
+        <Rise delay={0.6 + several.length * 0.05 + 0.1} className="mt-4">
+          <p className="text-[11px] uppercase tracking-widest text-white/40 mb-1.5">Con una película cada uno</p>
+          <p className="text-2xl leading-snug" title={single.map((it) => it.name).join(', ')}>
+            {single.map((it) => flag(it.code) || '🌍').join(' ')}
+          </p>
+        </Rise>
+      )}
     </Frame>
   )
 }
@@ -457,16 +487,16 @@ const Genres: Slide = ({ data }) => {
 const Decades: Slide = ({ data }) => {
   const dec = data.decades!
   const max = Math.max(...dec.decades.map((d) => d.count))
-  const olderTotal = dec.decades.reduce((a, d) => a + d.count, 0)
+  const ct = dec.contrast
   return (
     <Frame glow="#9333EA">
       <Rise>
         <Kicker>Cine de todas las épocas</Kicker>
         <h2 className="text-3xl font-black tracking-tight leading-tight mb-2">
-          {fmt(olderTotal)} largos de otras décadas
+          {fmt(ct.recent)} estrenos, <span className="text-purple-300">{fmt(ct.older)} con más de {ct.olderAge} años</span>
         </h2>
         <p className="text-white/60 mb-6">
-          además de {fmt(dec.currentDecade.count)} de los {dec.currentDecade.name.replace(/s$/, '')}s
+          Así se repartieron las décadas anteriores:
         </p>
       </Rise>
       <div className="flex items-end gap-2 h-32">
@@ -512,8 +542,9 @@ const Classics: Slide = ({ data }) => {
       <Rise>
         <Kicker>Clásicos en pantalla grande</Kicker>
         <h2 className="text-3xl font-black tracking-tight leading-tight mb-6">
-          {fmt(cl.total)} clásicos volvieron a la sala
+          {fmt(cl.total)} clásicos volvieron
         </h2>
+        <p className="text-white/60 -mt-4 mb-6">Películas de {cl.from} a {cl.to}.</p>
       </Rise>
       <div className="grid grid-cols-3 gap-3">
         {cl.top.map((film, i) => (
@@ -525,6 +556,93 @@ const Classics: Slide = ({ data }) => {
             </p>
           </Rise>
         ))}
+      </div>
+    </Frame>
+  )
+}
+
+const Adaptations: Slide = ({ data }) => {
+  const ad = data.adaptations!
+  return (
+    <Frame glow="#BE123C">
+      <Rise>
+        <Kicker>De la página a la pantalla</Kicker>
+        <h2 className="text-3xl font-black tracking-tight leading-tight mb-6">
+          {fmt(ad.books)} películas salieron de un libro
+        </h2>
+      </Rise>
+      <div className="grid grid-cols-3 gap-3">
+        {ad.top.map((film, i) => (
+          <Rise key={film.id} delay={0.2 + i * 0.1}>
+            <Poster film={film} className="w-full aspect-2/3 text-[9px]!" />
+            <p className="mt-1.5 text-[11px] font-bold leading-tight line-clamp-2">{film.title}</p>
+            {film.director && <p className="text-[11px] text-rose-300 leading-tight line-clamp-1">{film.director}</p>}
+          </Rise>
+        ))}
+      </div>
+      {ad.trueStories > 0 && (
+        <Rise delay={1} className="mt-6">
+          <p className="text-white/70">
+            Y <span className="font-black text-white">{fmt(ad.trueStories)}</span> se basaron en hechos reales.
+          </p>
+        </Rise>
+      )}
+    </Frame>
+  )
+}
+
+const Remakes: Slide = ({ data }) => {
+  const items = data.remakes!
+  return (
+    <Frame glow="#65A30D">
+      <Rise>
+        <Kicker>Otra vez, pero distinta</Kicker>
+        <h2 className="text-3xl font-black tracking-tight leading-tight mb-8">Remakes</h2>
+      </Rise>
+      <div className="space-y-7">
+        {items.map(({ film, original }, i) => {
+          const base = 0.3 + i * 0.35
+          return (
+            <div key={film.id} className="flex items-center gap-4">
+              {/* Poster stack: the original, faded and tilted, with the remake landing on top */}
+              <div className="relative w-28 h-24 shrink-0">
+                <motion.div
+                  className="absolute left-0 top-1 w-14"
+                  initial={{ opacity: 0, rotate: 0 }}
+                  animate={{ opacity: 1, rotate: -7 }}
+                  transition={{ delay: base, duration: 0.5 }}
+                >
+                  {original.poster ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={original.poster} alt={original.title} draggable={false} className="w-full aspect-2/3 object-cover rounded-md grayscale sepia-[.35] opacity-80" />
+                  ) : (
+                    <div className="w-full aspect-2/3 rounded-md bg-white/10" />
+                  )}
+                </motion.div>
+                <motion.div
+                  className="absolute left-12 top-0 w-14"
+                  initial={{ opacity: 0, x: 40, rotate: 12 }}
+                  animate={{ opacity: 1, x: 0, rotate: 4 }}
+                  transition={{ delay: base + 0.3, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <Poster film={film} className="w-full aspect-2/3 text-[6px]! ring-2 ring-lime-300/70" />
+                </motion.div>
+              </div>
+              <Rise delay={base + 0.2} className="flex-1 min-w-0">
+                <p className="font-mono text-xl font-bold tabular-nums leading-none">
+                  <span className="text-white/40">{original.year}</span>
+                  <span className="text-white/30 mx-1.5">→</span>
+                  <span className="text-lime-300">{film.year}</span>
+                </p>
+                <p className="font-black leading-tight mt-1.5 line-clamp-2">{film.title}</p>
+                <p className="text-[11px] text-white/60 leading-snug mt-0.5">
+                  de <span className="italic text-white/80">{original.title}</span>
+                  {[original.director, original.country].filter(Boolean).map((x) => ` · ${x}`).join('')}
+                </p>
+              </Rise>
+            </div>
+          )
+        })}
       </div>
     </Frame>
   )
@@ -714,15 +832,17 @@ export function buildSlides(data: WrapData): Slide[] {
   const slides: (Slide | false)[] = [
     Intro,
     Totals,
-    Minutes,
     FilmOfYear,
     Top,
     Cinemas,
+    data.favorites?.cinemas.length > 0 && Favorites,
     !!data.languages?.length && Languages,
-    !!data.countries?.length && Countries,
+    !!data.countries && Countries,
     !!data.genres?.length && Genres,
     !!data.decades?.decades.length && Decades,
     !!data.classics?.top.length && Classics,
+    !!data.adaptations?.top.length && Adaptations,
+    !!data.remakes?.length && Remakes,
     !!data.longest?.durationMinutes && Longest,
     Rhythm,
     data.directors.length > 0 && Directors,

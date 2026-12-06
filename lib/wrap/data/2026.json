@@ -1,16 +1,16 @@
 {
   "year": 2026,
-  "generatedAt": "2026-12-06T01:33:26.060Z",
+  "generatedAt": "2026-12-06T18:43:45.089Z",
   "range": {
     "from": "2026-01-01",
     "to": "2026-12-17"
   },
   "totals": {
-    "films": 201,
-    "screenings": 5124,
+    "films": 196,
+    "screenings": 5119,
     "cinemas": 3,
-    "minutes": 579693,
-    "screeningsWithoutDuration": 10
+    "minutes": 581285,
+    "screeningsWithoutDuration": 0
   },
   "filmOfYear": {
     "id": 518,
@@ -29,7 +29,7 @@
       "Cosmos UBA"
     ],
     "editorial": true,
-    "directorPhoto": "https://image.tmdb.org/t/p/w500/xuAIuYSmsUzKlUMBFGVZaWsY3DZ.jpg"
+    "directorPhoto": "https://image.tmdb.org/t/p/w500/7ROU8J8CymyVMotrNqDAkLNyTTV.jpg"
   },
   "top": [
     {
@@ -135,8 +135,8 @@
     },
     {
       "name": "Cacodelphia",
-      "screenings": 1362,
-      "films": 137
+      "screenings": 1357,
+      "films": 132
     },
     {
       "name": "Cosmos UBA",
@@ -144,20 +144,81 @@
       "films": 69
     }
   ],
+  "favorites": {
+    "cinemas": [
+      {
+        "name": "Cine Lorca",
+        "film": {
+          "id": 573,
+          "title": "UNA QUINTA EN PORTUGAL",
+          "poster": "https://image.tmdb.org/t/p/w500/yq3HwogoVCxYkWyEd0aCi62ewjY.jpg",
+          "director": "Avelina Prat",
+          "durationMinutes": 114,
+          "genres": [
+            "Drama"
+          ],
+          "screenings": 126,
+          "cinemas": [
+            "Cacodelphia",
+            "Cine Lorca"
+          ]
+        },
+        "screeningsHere": 109
+      },
+      {
+        "name": "Cacodelphia",
+        "film": {
+          "id": 610,
+          "title": "NAZA",
+          "poster": "https://image.tmdb.org/t/p/w500/urM4MnCGIsCxowqDnwExSUtVKAg.jpg",
+          "director": "Rachel Szor",
+          "durationMinutes": 77,
+          "genres": [
+            "Documental"
+          ],
+          "screenings": 88,
+          "cinemas": [
+            "Cacodelphia"
+          ]
+        },
+        "screeningsHere": 88
+      },
+      {
+        "name": "Cosmos UBA",
+        "film": {
+          "id": 455,
+          "title": "GIOIA MÍA, UN VERANO EN SICILIA",
+          "poster": "https://image.tmdb.org/t/p/w500/kYw62IF023miZMKyiAqX4mYat3a.jpg",
+          "director": "Margherita Spampinato",
+          "durationMinutes": 90,
+          "genres": [
+            "Drama"
+          ],
+          "screenings": 109,
+          "cinemas": [
+            "Cine Lorca",
+            "Cosmos UBA"
+          ]
+        },
+        "screeningsHere": 67
+      }
+    ],
+    "inAll": 26
+  },
   "rhythm": {
     "monthly": [
       370,
       507,
       371,
       328,
-      404,
+      401,
       294,
       280,
-      490,
+      489,
       639,
       622,
       587,
-      232
+      231
     ],
     "busiestDay": {
       "date": "2026-10-24",
@@ -207,61 +268,198 @@
       "photo": "https://image.tmdb.org/t/p/w185/4GyTWf8wbAWIG7QXXFvioRBd8Qi.jpg"
     },
     {
-      "name": "Juan Cabral",
+      "name": "Hong Sangsu",
       "films": [
-        "EL PARTIDO",
-        "RISA Y LA CABINA DEL VIENTO"
+        "LA VIAJERA",
+        "EN LA CORRIENTE"
       ],
-      "photo": "https://image.tmdb.org/t/p/w185/oumpP5uCV3A5OkrpXBWwXALH9Zg.jpg"
+      "photo": "https://image.tmdb.org/t/p/w185/udE4B1f8x9IdOPuvKrH5PcBJ5cD.jpg"
     }
   ],
-  "countries": [
-    {
-      "name": "Estados Unidos",
-      "count": 50,
-      "code": "US"
-    },
-    {
+  "countries": {
+    "home": {
       "name": "Argentina",
-      "count": 40,
+      "count": 42,
       "code": "AR"
     },
-    {
-      "name": "Francia",
-      "count": 28,
-      "code": "FR"
-    },
-    {
-      "name": "España",
-      "count": 17,
-      "code": "ES"
-    },
-    {
-      "name": "Italia",
-      "count": 9,
-      "code": "IT"
-    }
-  ],
+    "foreignFilms": 154,
+    "foreignCountries": 25,
+    "top": [
+      {
+        "name": "Estados Unidos",
+        "count": 48,
+        "code": "US"
+      },
+      {
+        "name": "Francia",
+        "count": 28,
+        "code": "FR"
+      },
+      {
+        "name": "España",
+        "count": 16,
+        "code": "ES"
+      },
+      {
+        "name": "Italia",
+        "count": 9,
+        "code": "IT"
+      },
+      {
+        "name": "Bélgica",
+        "count": 7,
+        "code": "BE"
+      },
+      {
+        "name": "Reino Unido",
+        "count": 7,
+        "code": "GB"
+      },
+      {
+        "name": "Alemania",
+        "count": 6,
+        "code": "DE"
+      },
+      {
+        "name": "Corea del Sur",
+        "count": 6,
+        "code": "KR"
+      },
+      {
+        "name": "Australia",
+        "count": 3,
+        "code": "AU"
+      },
+      {
+        "name": "Brasil",
+        "count": 3,
+        "code": "BR"
+      },
+      {
+        "name": "Noruega",
+        "count": 3,
+        "code": "NO"
+      },
+      {
+        "name": "Irlanda",
+        "count": 2,
+        "code": "IE"
+      },
+      {
+        "name": "Islandia",
+        "count": 2,
+        "code": "IS"
+      },
+      {
+        "name": "Japón",
+        "count": 2,
+        "code": "JP"
+      },
+      {
+        "name": "Taiwán",
+        "count": 2,
+        "code": "TW"
+      },
+      {
+        "name": "Canadá",
+        "count": 1,
+        "code": "CA"
+      },
+      {
+        "name": "Chequia",
+        "count": 1,
+        "code": "CZ"
+      },
+      {
+        "name": "Finlandia",
+        "count": 1,
+        "code": "FI"
+      },
+      {
+        "name": "RAE de Hong Kong (China)",
+        "count": 1,
+        "code": "HK"
+      },
+      {
+        "name": "Irán",
+        "count": 1,
+        "code": "IR"
+      },
+      {
+        "name": "México",
+        "count": 1,
+        "code": "MX"
+      },
+      {
+        "name": "Polonia",
+        "count": 1,
+        "code": "PL"
+      },
+      {
+        "name": "Puerto Rico",
+        "count": 1,
+        "code": "PR"
+      },
+      {
+        "name": "Portugal",
+        "count": 1,
+        "code": "PT"
+      },
+      {
+        "name": "Rumanía",
+        "count": 1,
+        "code": "RO"
+      }
+    ]
+  },
   "languages": [
     {
-      "name": "Inglés",
-      "count": 63
+      "name": "Español",
+      "count": 62,
+      "codes": [
+        "AR",
+        "ES",
+        "DE",
+        "FR",
+        "MX",
+        "PR"
+      ]
     },
     {
-      "name": "Español",
-      "count": 61
+      "name": "Inglés",
+      "count": 61,
+      "codes": [
+        "US",
+        "GB",
+        "AU",
+        "CA",
+        "DE",
+        "FR",
+        "IE"
+      ]
     },
     {
       "name": "Francés",
-      "count": 29
+      "count": 29,
+      "codes": [
+        "FR",
+        "BE"
+      ]
     },
     {
       "name": "Italiano",
-      "count": 10
+      "count": 10,
+      "codes": [
+        "IT",
+        "ES"
+      ]
     },
     {
       "name": "Coreano",
-      "count": 5
+      "count": 6,
+      "codes": [
+        "KR"
+      ]
     }
   ],
   "genres": [
@@ -271,7 +469,7 @@
     },
     {
       "name": "Comedia",
-      "count": 42
+      "count": 43
     },
     {
       "name": "Suspense",
@@ -279,11 +477,11 @@
     },
     {
       "name": "Romance",
-      "count": 30
+      "count": 29
     },
     {
       "name": "Documental",
-      "count": 24
+      "count": 25
     }
   ],
   "decades": {
@@ -314,12 +512,18 @@
       },
       {
         "name": "2010s",
-        "count": 7
+        "count": 6
       }
     ],
     "currentDecade": {
       "name": "2020s",
-      "count": 160
+      "count": 162
+    },
+    "contrast": {
+      "recent": 160,
+      "recentFrom": 2022,
+      "older": 25,
+      "olderAge": 10
     },
     "oldest": {
       "id": 644,
@@ -342,7 +546,9 @@
     }
   },
   "classics": {
-    "total": 19,
+    "total": 9,
+    "from": 1960,
+    "to": 1980,
     "top": [
       {
         "id": 137,
@@ -396,22 +602,6 @@
         "year": 1971
       },
       {
-        "id": 325,
-        "title": "STOP MAKING SENSE",
-        "poster": "https://image.tmdb.org/t/p/w500/mt5EAeBju9UaDlLGjirM3PMMACK.jpg",
-        "director": "Jonathan Demme",
-        "durationMinutes": 88,
-        "genres": [
-          "Documental",
-          "Música"
-        ],
-        "screenings": 28,
-        "cinemas": [
-          "Cosmos UBA"
-        ],
-        "year": 1984
-      },
-      {
         "id": 508,
         "title": "ALPHAVILLE",
         "poster": "https://image.tmdb.org/t/p/w500/ymE2nnxd1XH9yMaHG1EWVHOZ1b1.jpg",
@@ -429,27 +619,226 @@
         "year": 1965
       },
       {
-        "id": 577,
-        "title": "TERMINATOR 2: EL JUICIO FINAL",
-        "poster": "https://image.tmdb.org/t/p/w500/10xtoK2SFv6ADIeWxr3mcrjko72.jpg",
-        "director": "James Cameron",
-        "durationMinutes": 137,
+        "id": 302,
+        "title": "EL PLANETA SALVAJE",
+        "poster": "https://image.tmdb.org/t/p/w500/skuBfcttPSVrnaOvdDRbIvHUIOI.jpg",
+        "director": "René Laloux",
+        "durationMinutes": 72,
         "genres": [
-          "Acción",
+          "Animación",
+          "Ciencia ficción"
+        ],
+        "screenings": 7,
+        "cinemas": [
+          "Cosmos UBA"
+        ],
+        "year": 1973
+      },
+      {
+        "id": 537,
+        "title": "REPULSION",
+        "poster": "https://image.tmdb.org/t/p/w1280/4GQ8F7Dd9oV493LvtdhgmukXl1I.jpg",
+        "director": "Roman Polanski",
+        "durationMinutes": 105,
+        "genres": [
+          "Drama",
           "Suspense"
         ],
-        "screenings": 9,
+        "screenings": 5,
         "cinemas": [
           "Cacodelphia"
         ],
-        "year": 1991
+        "year": 1965
+      }
+    ]
+  },
+  "remakes": [
+    {
+      "film": {
+        "id": 546,
+        "title": "LA INVITACION",
+        "poster": "https://image.tmdb.org/t/p/w500/21JnfyCARiRkms9AZHtTXiZKbIj.jpg",
+        "director": "Olivia Wilde",
+        "durationMinutes": 107,
+        "genres": [
+          "Comedia",
+          "Drama"
+        ],
+        "screenings": 143,
+        "cinemas": [
+          "Cacodelphia",
+          "Cine Lorca",
+          "Cosmos UBA"
+        ],
+        "year": 2026
+      },
+      "original": {
+        "title": "Sentimental",
+        "year": 2020,
+        "director": "Cesc Gay",
+        "country": "España",
+        "poster": "https://image.tmdb.org/t/p/w342/6ZGVXcxPzaJGH0KVvacHOqUiG6u.jpg"
+      }
+    },
+    {
+      "film": {
+        "id": 627,
+        "title": "MINOTAURO",
+        "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/bM37B5CuMWrPyGPpNsKzTGict4Q.jpg",
+        "director": "Andrei Zvyagintsev",
+        "durationMinutes": 141,
+        "genres": [
+          "Drama",
+          "Crimen"
+        ],
+        "screenings": 60,
+        "cinemas": [
+          "Cacodelphia",
+          "Cine Lorca"
+        ],
+        "year": 2026
+      },
+      "original": {
+        "title": "La mujer infiel",
+        "year": 1969,
+        "director": "Claude Chabrol",
+        "country": "Francia",
+        "poster": "https://image.tmdb.org/t/p/w342/iW6vKgCwl1aiWnMkqxOUFmBA8yA.jpg"
+      }
+    },
+    {
+      "film": {
+        "id": 60,
+        "title": "BUGONIA",
+        "poster": "https://image.tmdb.org/t/p/w500/gaplD9IEUxez3GeX16SkgLXQJEb.jpg",
+        "director": "Yorgos Lánthimos",
+        "durationMinutes": 118,
+        "genres": [
+          "Ciencia ficción",
+          "Suspense"
+        ],
+        "screenings": 21,
+        "cinemas": [
+          "Cacodelphia",
+          "Cine Lorca"
+        ],
+        "year": 2025
+      },
+      "original": {
+        "title": "Save the Green Planet!",
+        "year": 2003,
+        "director": "Jang Joon-hwan",
+        "country": "Corea del Sur",
+        "poster": "https://image.tmdb.org/t/p/w342/yu6TaN7OVANsgyWmuQpuHMI0hvp.jpg"
+      }
+    }
+  ],
+  "adaptations": {
+    "books": 23,
+    "trueStories": 16,
+    "top": [
+      {
+        "id": 612,
+        "title": "TIERRA DE MI PADRE",
+        "poster": "https://image.tmdb.org/t/p/w500/mb1lrVrsCumVG9MApkTJLu58CZC.jpg",
+        "director": "Paweł Pawlikowski",
+        "durationMinutes": 82,
+        "genres": [
+          "Drama",
+          "Historia"
+        ],
+        "screenings": 112,
+        "cinemas": [
+          "Cacodelphia",
+          "Cine Lorca"
+        ]
+      },
+      {
+        "id": 190,
+        "title": "HAMNET",
+        "poster": "https://image.tmdb.org/t/p/w500/qXF968t2LfHZJ8Zrq2NgMGNomnE.jpg",
+        "director": "Chloé Zhao",
+        "durationMinutes": 125,
+        "genres": [
+          "Drama",
+          "Romance"
+        ],
+        "screenings": 91,
+        "cinemas": [
+          "Cacodelphia",
+          "Cine Lorca"
+        ]
+      },
+      {
+        "id": 347,
+        "title": "EL DIABLO VISTE A LA MODA 2",
+        "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/rdvPsRItlhErfKF8Y0f0wjnxUzz.jpg",
+        "director": "David Frankel",
+        "durationMinutes": 119,
+        "genres": [
+          "Comedia",
+          "Drama"
+        ],
+        "screenings": 56,
+        "cinemas": [
+          "Cine Lorca"
+        ]
+      },
+      {
+        "id": 224,
+        "title": "CUMBRES BORRASCOSAS",
+        "poster": "https://wmftecu3g3st3rdx.public.blob.vercel-storage.com/posters/224-OIYprePFFfiui9EeMyBcopHWBNgAtG.png",
+        "director": "Emerald Fennell",
+        "durationMinutes": 136,
+        "genres": [
+          "Romance",
+          "Drama"
+        ],
+        "screenings": 46,
+        "cinemas": [
+          "Cacodelphia",
+          "Cine Lorca"
+        ]
+      },
+      {
+        "id": 613,
+        "title": "SENSATEZ Y SENTIMIENTOS",
+        "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/eCaURARzBdiHw8gKSeUznHPygev.jpg",
+        "director": "Georgia Oakley",
+        "durationMinutes": 132,
+        "genres": [
+          "Drama",
+          "Romance"
+        ],
+        "screenings": 33,
+        "cinemas": [
+          "Cacodelphia",
+          "Cine Lorca"
+        ]
+      },
+      {
+        "id": 135,
+        "title": "LA ÚNICA OPCIÓN",
+        "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/wqQPjI8RpXL9q9INsGr0UbQhkzA.jpg",
+        "director": "Park Chan-wook",
+        "durationMinutes": 139,
+        "genres": [
+          "Comedia",
+          "Crimen"
+        ],
+        "screenings": 30,
+        "cinemas": [
+          "Cacodelphia",
+          "Cine Lorca",
+          "Cosmos UBA"
+        ]
       }
     ]
   },
   "coverage": {
     "country": 196,
     "language": 196,
-    "genres": 188,
-    "releaseYear": 190
+    "genres": 190,
+    "releaseYear": 191
   }
 }
