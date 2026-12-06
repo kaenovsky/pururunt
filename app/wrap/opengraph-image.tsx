@@ -34,7 +34,6 @@ export default function Image() {
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', width: 420, gap: 16, alignContent: 'center' }}>
           {posters.map((src) => (
-            // eslint-disable-next-line @next/next/no-img-element
             <img key={src} src={src} alt="" width={200} height={240} style={{ objectFit: 'cover', borderRadius: 8 }} />
           ))}
         </div>

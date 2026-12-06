@@ -73,6 +73,7 @@ export default function FilmsArchiveClient({ months, initialOpen, initialFilms }
   // ?q= (e.g. from the home's "buscar en el archivo"): read after mount, the page is ISR.
   const [urlReady, setUrlReady] = useState(false)
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only value read after mount, so hydration matches the server HTML
     setQuery(new URLSearchParams(window.location.search).get('q') ?? '')
     setUrlReady(true)
   }, [])

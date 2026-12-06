@@ -26,8 +26,6 @@ export default function AddToCalendarModal({ screening, isOpen, onClose }: AddTo
         });
     };
     
-    const btnClass = "flex items-center gap-3 p-3 w-full text-left rounded-lg transition-colors";
-
     return (
         <AnimatePresence>
         {isOpen && (

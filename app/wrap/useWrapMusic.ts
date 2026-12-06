@@ -43,12 +43,15 @@ export function useWrapMusic(src: string, { volume = 0.32, ducked, ended, hidden
   // Saved choice wins over the default (read after mount: localStorage isn't available on the server).
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only value read after mount, so hydration matches the server HTML
     if (saved !== null) setMuted(saved === '1')
   }, [])
 
   const target = muted || ended ? 0 : ducked ? volume * 0.25 : volume
   const targetRef = useRef(target)
-  targetRef.current = target
+  useEffect(() => {
+    targetRef.current = target
+  }, [target])
 
   const ramp = useCallback((value: number, seconds: number) => {
     const ctx = ctxRef.current
@@ -72,6 +75,7 @@ export function useWrapMusic(src: string, { volume = 0.32, ducked, ended, hidden
   useEffect(() => {
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
     if (!Ctx) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- feature detection, only possible in the browser
       setState('unavailable')
       return
     }

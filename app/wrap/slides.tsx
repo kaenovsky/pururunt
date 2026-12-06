@@ -435,11 +435,10 @@ const Genres: Slide = ({ data }) => {
   const colors = ['#FACC15', '#FB923C', '#F472B6', '#A78BFA', '#34D399']
   const sum = items.reduce((a, g) => a + g.count, 0) || 1
   const [first] = items
-  let acc = 0
+  const angle = (n: number) => (n / sum) * 2 * Math.PI
   const slices = items.map((g, i) => {
-    const a0 = (acc / sum) * 2 * Math.PI
-    acc += g.count
-    return { g, i, color: colors[i % colors.length], d: wedge(a0, (acc / sum) * 2 * Math.PI) }
+    const before = items.slice(0, i).reduce((a, x) => a + x.count, 0)
+    return { g, i, color: colors[i % colors.length], d: wedge(angle(before), angle(before + g.count)) }
   })
   return (
     <Frame glow="#CA8A04">
