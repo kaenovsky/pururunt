@@ -1,16 +1,16 @@
 {
   "year": 2026,
-  "generatedAt": "2026-12-05T20:50:32.641Z",
+  "generatedAt": "2026-12-06T00:41:48.484Z",
   "range": {
     "from": "2026-01-01",
     "to": "2026-12-17"
   },
   "totals": {
-    "films": 208,
+    "films": 201,
     "screenings": 5124,
     "cinemas": 3,
-    "minutes": 567914,
-    "screeningsWithoutDuration": 160
+    "minutes": 579693,
+    "screeningsWithoutDuration": 10
   },
   "filmOfYear": {
     "id": 519,
@@ -44,7 +44,7 @@
       "title": "CALLE MÁLAGA",
       "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/fWagBXNDk44UaupYtwQOAvDwGiT.jpg",
       "director": "Maryam Touzani",
-      "durationMinutes": 117,
+      "durationMinutes": 116,
       "screenings": 150,
       "cinemas": [
         "Cine Lorca",
@@ -56,7 +56,7 @@
       "title": "LA INVITACION",
       "poster": "https://image.tmdb.org/t/p/w500/21JnfyCARiRkms9AZHtTXiZKbIj.jpg",
       "director": "Olivia Wilde",
-      "durationMinutes": 121,
+      "durationMinutes": 107,
       "screenings": 143,
       "cinemas": [
         "Cacodelphia",
@@ -68,8 +68,8 @@
       "id": 119,
       "title": "VALOR SENTIMENTAL",
       "poster": "https://image.tmdb.org/t/p/w500/s4a3hpTmws0mNLEn0BNBRiX5q3g.jpg",
-      "director": null,
-      "durationMinutes": 135,
+      "director": "Joachim Trier",
+      "durationMinutes": 133,
       "screenings": 140,
       "cinemas": [
         "Cacodelphia",
@@ -91,14 +91,14 @@
     }
   ],
   "longest": {
-    "id": 266,
-    "title": "KILL BILL: THE WHOLE BLOODY AFFAIR",
-    "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/3IeoQ60SFtU2sEE0cJWhCoZdypT.jpg",
-    "director": "Quentin Tarantino",
-    "durationMinutes": 278,
-    "screenings": 2,
+    "id": 623,
+    "title": "BIOGRAFÍA DE JORGE LUIS BORGES",
+    "poster": "https://image.tmdb.org/t/p/w500/mfdOs8iwLQ7T9x1drtfrb1LzyDG.jpg",
+    "director": "Mariano Llinás",
+    "durationMinutes": 330,
+    "screenings": 6,
     "cinemas": [
-      "Cine Lorca"
+      "Cacodelphia"
     ]
   },
   "cinemas": [
@@ -115,7 +115,7 @@
     {
       "name": "Cosmos UBA",
       "screenings": 1279,
-      "films": 71
+      "films": 69
     }
   ],
   "rhythm": {
@@ -153,6 +153,14 @@
       ]
     },
     {
+      "name": "Dag Johan Haugerud",
+      "films": [
+        "SUEÑOS EN OSLO",
+        "LOVE",
+        "SEX"
+      ]
+    },
+    {
       "name": "Jean-Luc Godard",
       "films": [
         "SIN ALIENTO",
@@ -169,28 +177,131 @@
       ]
     },
     {
-      "name": "Dag Johan Haugerud",
+      "name": "Juan Cabral",
       "films": [
-        "SUEÑOS EN OSLO",
-        "LOVE"
-      ]
-    },
-    {
-      "name": "Lucrecia Martel",
-      "films": [
-        "NUESTRA TIERRA",
-        "LA MUJER SIN CABEZA, LUCRECIA MARTEL"
+        "EL PARTIDO",
+        "RISA Y LA CABINA DEL VIENTO"
       ]
     }
   ],
-  "countries": null,
-  "languages": null,
-  "genres": null,
-  "decades": null,
+  "countries": [
+    {
+      "name": "Estados Unidos",
+      "count": 50
+    },
+    {
+      "name": "Argentina",
+      "count": 40
+    },
+    {
+      "name": "Francia",
+      "count": 28
+    },
+    {
+      "name": "España",
+      "count": 17
+    },
+    {
+      "name": "Italia",
+      "count": 9
+    }
+  ],
+  "languages": [
+    {
+      "name": "Inglés",
+      "count": 63
+    },
+    {
+      "name": "Español",
+      "count": 61
+    },
+    {
+      "name": "Francés",
+      "count": 29
+    },
+    {
+      "name": "Italiano",
+      "count": 10
+    },
+    {
+      "name": "Coreano",
+      "count": 5
+    }
+  ],
+  "genres": [
+    {
+      "name": "Drama",
+      "count": 116
+    },
+    {
+      "name": "Comedia",
+      "count": 42
+    },
+    {
+      "name": "Suspense",
+      "count": 37
+    },
+    {
+      "name": "Romance",
+      "count": 30
+    },
+    {
+      "name": "Documental",
+      "count": 24
+    }
+  ],
+  "decades": {
+    "decades": [
+      {
+        "name": "1950s",
+        "count": 1
+      },
+      {
+        "name": "1960s",
+        "count": 5
+      },
+      {
+        "name": "1970s",
+        "count": 4
+      },
+      {
+        "name": "1980s",
+        "count": 2
+      },
+      {
+        "name": "1990s",
+        "count": 6
+      },
+      {
+        "name": "2000s",
+        "count": 5
+      },
+      {
+        "name": "2010s",
+        "count": 7
+      },
+      {
+        "name": "2020s",
+        "count": 160
+      }
+    ],
+    "oldest": {
+      "id": 644,
+      "title": "LOS INÚTILES",
+      "poster": "https://image.tmdb.org/t/p/w500/ua1XUwp1Nx6zndVImR6pr6t4PBJ.jpg",
+      "director": "Federico Fellini",
+      "durationMinutes": 107,
+      "screenings": 7,
+      "cinemas": [
+        "Cosmos UBA"
+      ],
+      "year": 1953
+    }
+  },
   "coverage": {
-    "country": 16,
-    "language": 0,
-    "genres": 0,
-    "releaseYear": 0
+    "country": 196,
+    "language": 196,
+    "genres": 188,
+    "releaseYear": 190
   }
 }
