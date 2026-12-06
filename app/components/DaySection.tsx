@@ -6,11 +6,13 @@ interface DaySectionProps {
   formattedDate: string
   movieGroups: MovieDayGroup[]
   isToday: boolean
+  /** Open regardless of the date (e.g. while searching, so the results are visible) */
+  forceOpen?: boolean
 }
 
-export default function DaySection({ formattedDate, movieGroups, isToday }: DaySectionProps) {
+export default function DaySection({ formattedDate, movieGroups, isToday, forceOpen = false }: DaySectionProps) {
   return (
-    <details className="group mb-0 border-b border-neutral-100" open={isToday}>
+    <details className="group mb-0 border-b border-neutral-100" open={isToday || forceOpen}>
       <summary className="list-none cursor-pointer py-6 hover:bg-neutral-50 transition-colors px-2 -mx-2 rounded-md">
         <div className="flex items-center gap-3">
           <div className={`w-1.5 h-1.5 rounded-full ${isToday ? 'bg-amber-300' : 'bg-neutral-300'}`}></div>

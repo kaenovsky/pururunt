@@ -70,6 +70,22 @@ export default function FilmsArchiveClient({ months, initialOpen, initialFilms }
   const [query, setQuery] = useState('')
   const search = useArchiveSearch(query)
 
+  // ?q= (e.g. from the home's "buscar en el archivo"): read after mount, the page is ISR.
+  const [urlReady, setUrlReady] = useState(false)
+  useEffect(() => {
+    setQuery(new URLSearchParams(window.location.search).get('q') ?? '')
+    setUrlReady(true)
+  }, [])
+  useEffect(() => {
+    if (!urlReady) return
+    const params = new URLSearchParams(window.location.search)
+    if (query.trim()) params.set('q', query.trim())
+    else params.delete('q')
+    const search = params.toString()
+    const url = `${window.location.pathname}${search ? `?${search}` : ''}`
+    if (url !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, '', url)
+  }, [urlReady, query])
+
   const update = (set: Set<string>, month: string, on: boolean) => {
     const next = new Set(set)
     if (on) next.add(month)
