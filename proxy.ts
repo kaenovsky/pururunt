@@ -1,8 +1,9 @@
 import { auth } from './auth'
 import { NextResponse } from 'next/server'
+import { isAdminSession } from './lib/require-auth'
 
 export default auth((req) => {
-  const isLoggedIn   = !!req.auth
+  const isLoggedIn   = isAdminSession(req.auth)
   const isLoginPage  = req.nextUrl.pathname === '/admin/login'
   const isAdminRoute = req.nextUrl.pathname.startsWith('/admin')
   const isDocsRoute  = req.nextUrl.pathname.startsWith('/api/docs') ||

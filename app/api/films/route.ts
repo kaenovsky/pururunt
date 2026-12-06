@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { publicJson } from '@/lib/api-response'
 import { getMovies } from '@/lib/db'
 
 export const revalidate = 3600;
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
       featured: featured === 'true' ? true : featured === 'false' ? false : undefined,
       search:   search ?? undefined,
     })
-    return NextResponse.json(data)
+    return publicJson(data)
   } catch (error) {
     console.error('Database Error:', error)
     return NextResponse.json({ error: 'Error fetching films' }, { status: 500 })

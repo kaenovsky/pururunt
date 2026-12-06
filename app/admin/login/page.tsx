@@ -41,7 +41,8 @@ export default function LoginPage() {
           <h1 className="text-2xl font-bold text-neutral-900 mt-1">Admin login</h1>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {/* method="post": if it's submitted before hydration, the browser must not put the password in the URL */}
+        <form method="post" onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-neutral-700 mb-1" htmlFor="email">
               Email

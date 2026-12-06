@@ -6,13 +6,21 @@ import Footer from '@/app/components/Footer'
 import { notFound } from 'next/navigation'
 import ScreeningModalTrigger from '@/app/components/ScreeningModalTrigger'
 import Poster from '@/app/components/Poster'
+import { parseId } from '@/lib/api-response'
 
 export const revalidate = 3600
 
-export default async function ScreeningPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+// Nothing prerendered at build: each id is rendered on its first visit and then cached
+// for an hour (ISR). Without this, a dynamic route renders — and queries the DB — on every request.
+export async function generateStaticParams() {
+  return []
+}
 
-  const screening = await getScreeningById(id)
+export default async function ScreeningPage({ params }: { params: Promise<{ id: string }> }) {
+  const numId = parseId((await params).id)
+  if (numId === null) notFound()
+
+  const screening = await getScreeningById(numId)
 
   if (!screening) {
     notFound()
