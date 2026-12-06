@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Montserrat, Marck_Script } from "next/font/google";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next"
+import { SITE_URL, SITE_TITLE, SITE_DESCRIPTION, baseOpenGraph } from "@/lib/site";
 
 const montserrat = Montserrat({ 
   subsets: ["latin"],
@@ -17,29 +18,22 @@ const logoFont = Marck_Script({
 
 export const metadata: Metadata = {
   
-  title: "foquito.ar | Cines chiquitos de CABA",
-  description: "Cartelera de cines alternativos en la Ciudad de Buenos Aires. Pelis de autor, cine nacional, ciclos y festivales.",
-  
-  
-  metadataBase: new URL('https://foquito.ar'),
-  alternates: {
-    canonical: '/',
-  },
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  metadataBase: new URL(SITE_URL),
+  // No canonical / og:url here: every page inherits the layout's metadata, and a
+  // site-wide canonical pointing at the home made social previews of /film/[id]
+  // and /screening/[id] show the home card. Each page sets its own.
 
-  
   icons: {
     icon: "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💡</text></svg>",
   },
 
-  
   openGraph: {
-    title: 'foquito.ar | Cines chiquitos de CABA',
-    description: 'Cartelera de cines alternativos en la Ciudad de Buenos Aires. Pelis de autor, cine nacional, ciclos y festivales.',
-    url: 'https://foquito.ar',
-    siteName: 'foquito.ar',
-    type: 'website',
-    locale: 'es_AR',
-  
+    ...baseOpenGraph,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    // Fallback card for pages without their own opengraph-image.
     images: [
       {
         url: '/og-image.png',
@@ -49,12 +43,12 @@ export const metadata: Metadata = {
       },
     ],
   },
-  
+
   twitter: {
     card: 'summary_large_image',
-    title: 'foquito.ar | Cines chiquitos de CABA',
-    description: 'Cartelera de cines alternativos en la Ciudad de Buenos Aires. Pelis de autor, cine nacional, ciclos y festivales.',
-    images: ['/og-image.png'], 
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ['/og-image.png'],
   },
 };
 

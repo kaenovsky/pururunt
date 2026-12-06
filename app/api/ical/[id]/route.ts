@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { getScreeningById } from '@/lib/db'
+import { SITE_URL } from '@/lib/site'
 import { parseId, PUBLIC_CACHE_CONTROL } from '@/lib/api-response'
 import type { Screening } from '@/lib/types'
 
@@ -55,7 +56,7 @@ function generateICalContent(screening: Screening): string {
     `SUMMARY:${screening.title} en ${screening.cinema}`,
     `DESCRIPTION:${screening.overview ? screening.overview.replace(/\n/g, '\\n') : 'Función de cine'}\\n\\nSala: ${screening.room || 'General'}\\nRating: ${screening.rating || 'N/A'}\\nFormato: ${screening.format || '2D'}`,
     `LOCATION:${screening.cinema}`,
-    'URL:https://foquito.ar',
+    `URL:${SITE_URL}/screening/${screening.id}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n')

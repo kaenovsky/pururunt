@@ -1,3 +1,5 @@
+import { SITE_URL } from './site';
+
 interface CalendarEventData {
     title: string;
     description: string;
@@ -64,7 +66,7 @@ import type { Screening } from './types'
   
       const icsUrl = `/api/ical/${screening.id}`; 
       
-      const shareUrl = `${process.env.NEXT_PUBLIC_BASE_URL || 'https://foquito.ar'}/screening/${screening.id}`;
+      const shareUrl = `${process.env.NEXT_PUBLIC_BASE_URL || SITE_URL}/screening/${screening.id}`;
   
       return {
           google: getGoogleCalendarUrl(eventData),
