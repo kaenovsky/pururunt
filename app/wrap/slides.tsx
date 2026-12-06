@@ -146,7 +146,7 @@ const Totals: Slide = ({ data, reduceMotion }) => (
     </Rise>
     <Rise delay={0.9} className="mt-10">
       <p className="text-lg text-white/70">
-        en <span className="font-black text-white">{data.totals.cinemas} cines</span> que nos bancan la pantalla grande.
+        en los <span className="font-black text-white">{data.totals.cinemas} cines</span> de foquito.
       </p>
     </Rise>
   </Frame>
@@ -174,11 +174,6 @@ const Minutes: Slide = ({ data, reduceMotion }) => {
           o <span className="font-black text-cyan-300">{fmt(days)} días</span> seguidos sin salir de la sala.
         </p>
       </Rise>
-      {data.totals.screeningsWithoutDuration > 0 && (
-        <Rise delay={1.4} className="absolute bottom-10 left-7 right-7">
-          <p className="text-xs text-white/40">Sin contar {fmt(data.totals.screeningsWithoutDuration)} funciones de pelis sin duración cargada.</p>
-        </Rise>
-      )}
     </Frame>
   )
 }
@@ -194,14 +189,27 @@ const FilmOfYear: Slide = ({ data }) => {
         <Rise>
           <Kicker>La peli del año</Kicker>
         </Rise>
-        <motion.div
-          initial={{ opacity: 0, scale: 0.85, rotate: -4 }}
-          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          transition={{ delay: 0.2, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <Poster film={film} className="w-48 aspect-2/3" />
-        </motion.div>
-        <Rise delay={0.6} className="mt-6">
+        <div className="relative">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.85, rotate: -4 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            transition={{ delay: 0.2, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <Poster film={film} className="w-44 aspect-2/3" />
+          </motion.div>
+          {film.directorPhoto && (
+            <motion.img
+              src={film.directorPhoto}
+              alt={film.director ?? ''}
+              draggable={false}
+              className="absolute -bottom-6 -right-10 w-24 h-24 rounded-full object-cover object-top border-4 border-zinc-950 shadow-2xl"
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.7, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            />
+          )}
+        </div>
+        <Rise delay={0.6} className="mt-8">
           <h2 className="text-3xl font-black tracking-tight leading-tight">{film.title}</h2>
           {film.director && <p className="text-white/60 mt-1">{film.director}</p>}
         </Rise>
@@ -285,6 +293,12 @@ const Cinemas: Slide = ({ data }) => {
   )
 }
 
+/** "AR" → 🇦🇷 (regional indicator letters). Historical codes (SU, YU…) have no flag. */
+function flag(code?: string) {
+  if (!code || !/^[A-Z]{2}$/.test(code) || ['SU', 'XC', 'YU', 'XG', 'DD'].includes(code)) return ''
+  return String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65))
+}
+
 function rankingSlide(kicker: string, title: string, glow: string, bar: string, pick: (d: WrapData) => WrapCount[] | null): Slide {
   const RankingSlide: Slide = ({ data }) => {
     const items = pick(data) ?? []
@@ -299,7 +313,7 @@ function rankingSlide(kicker: string, title: string, glow: string, bar: string, 
           {items.map((it, i) => (
             <Rise key={it.name} delay={0.2 + i * 0.12}>
               <div className="flex items-baseline justify-between">
-                <p className="font-bold text-lg">{it.name}</p>
+                <p className="font-bold text-lg">{flag(it.code) && <span className="mr-2">{flag(it.code)}</span>}{it.name}</p>
                 <p className="text-sm text-white/60 tabular-nums">{fmt(it.count)} pelis</p>
               </div>
               <motion.div
@@ -325,22 +339,29 @@ const Genres = rankingSlide('Lo que más se vio', 'Géneros', '#CA8A04', '#FDE68
 const Decades: Slide = ({ data }) => {
   const dec = data.decades!
   const max = Math.max(...dec.decades.map((d) => d.count))
+  const olderTotal = dec.decades.reduce((a, d) => a + d.count, 0)
   return (
     <Frame glow="#9333EA">
       <Rise>
-        <Kicker>Clásicos y estrenos</Kicker>
-        <h2 className="text-3xl font-black tracking-tight mb-6">Cine de todas las épocas</h2>
+        <Kicker>Cine de todas las épocas</Kicker>
+        <h2 className="text-3xl font-black tracking-tight leading-tight mb-2">
+          {fmt(olderTotal)} pelis de otras décadas
+        </h2>
+        <p className="text-white/60 mb-6">
+          además de {fmt(dec.currentDecade.count)} de los {dec.currentDecade.name.replace(/s$/, '')}s
+        </p>
       </Rise>
-      <div className="flex items-end gap-1.5 h-40">
+      <div className="flex items-end gap-2 h-44">
         {dec.decades.map((d, i) => (
           <div key={d.name} className="flex-1 flex flex-col items-center justify-end h-full">
+            <span className="text-xs font-bold text-purple-200 mb-1 tabular-nums">{d.count}</span>
             <motion.div
               className="w-full rounded-t-sm bg-purple-400"
               initial={{ height: 0 }}
               animate={{ height: `${(d.count / max) * 100}%` }}
               transition={{ delay: 0.3 + i * 0.06, duration: 0.7, ease: 'easeOut' }}
             />
-            <span className="text-[10px] text-white/60 mt-1">{d.name.replace(/^19|^20/, "'")}</span>
+            <span className="text-[11px] text-white/60 mt-1">{d.name.replace(/^19|^20/, "'")}</span>
           </div>
         ))}
       </div>
@@ -351,6 +372,31 @@ const Decades: Slide = ({ data }) => {
           <span className="font-black text-purple-300">{dec.oldest.year}</span>.
         </p>
       </Rise>
+    </Frame>
+  )
+}
+
+const Classics: Slide = ({ data }) => {
+  const cl = data.classics!
+  return (
+    <Frame glow="#B45309">
+      <Rise>
+        <Kicker>Clásicos en pantalla grande</Kicker>
+        <h2 className="text-3xl font-black tracking-tight leading-tight mb-6">
+          {fmt(cl.total)} clásicos volvieron a la sala
+        </h2>
+      </Rise>
+      <div className="grid grid-cols-3 gap-3">
+        {cl.top.map((film, i) => (
+          <Rise key={film.id} delay={0.2 + i * 0.1}>
+            <Poster film={film} className="w-full aspect-2/3 text-[9px]!" />
+            <p className="mt-1.5 text-[11px] font-bold leading-tight line-clamp-2">{film.title}</p>
+            <p className="text-[11px] text-amber-300 tabular-nums">
+              {film.year} · {fmt(film.screenings)} {film.screenings === 1 ? 'función' : 'funciones'}
+            </p>
+          </Rise>
+        ))}
+      </div>
     </Frame>
   )
 }
@@ -376,7 +422,10 @@ const Longest: Slide = ({ data }) => {
           </div>
         </Rise>
         <Rise delay={0.9} className="mt-8">
-          <p className="text-white/70">Llevá algo para picar. La entrada no incluye intervalo.</p>
+          <blockquote className="text-white/80 italic text-lg leading-snug">
+            “El tiempo es la sustancia de que estoy hecho.”
+          </blockquote>
+          <p className="text-white/50 text-sm mt-2">— Jorge Luis Borges</p>
         </Rise>
       </div>
     </div>
@@ -522,7 +571,8 @@ export function buildSlides(data: WrapData): Slide[] {
     !!data.languages?.length && Languages,
     !!data.countries?.length && Countries,
     !!data.genres?.length && Genres,
-    !!data.decades && Decades,
+    !!data.decades?.decades.length && Decades,
+    !!data.classics?.top.length && Classics,
     !!data.longest?.durationMinutes && Longest,
     Rhythm,
     data.directors.length > 0 && Directors,

@@ -162,6 +162,15 @@ export const movieChanges = pgTable('movie_changes', {
   index('idx_movie_changes_run').on(t.runId),
 ]);
 
+// ── Site settings (0003) ───────────────────────────────────────────────────
+
+/** Small key/value switches editable from the admin (e.g. wrap_banner). */
+export const siteSettings = pgTable('site_settings', {
+  key: varchar('key', { length: 50 }).primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
 // ── Relations ──────────────────────────────────────────────────────────────
 
 export const screeningsRelations = relations(screenings, ({ one }) => ({

@@ -14,6 +14,8 @@ export interface WrapFilm {
 export interface WrapCount {
   name: string
   count: number
+  /** ISO country code, for the flag (countries only) */
+  code?: string
 }
 
 export interface WrapData {
@@ -30,7 +32,11 @@ export interface WrapData {
     screeningsWithoutDuration: number
   }
 
-  filmOfYear: WrapFilm
+  filmOfYear: WrapFilm & {
+    /** Picked by hand (EDITORIAL in the generator) rather than by screenings */
+    editorial?: boolean
+    directorPhoto?: string | null
+  }
   top: WrapFilm[]
   longest: WrapFilm | null
 
@@ -50,7 +56,10 @@ export interface WrapData {
   countries: WrapCount[] | null
   languages: WrapCount[] | null
   genres: WrapCount[] | null
-  decades: { decades: WrapCount[]; oldest: WrapFilm & { year: number } } | null
+  /** Decades before the current one (which is reported apart, it dwarfs the rest) */
+  decades: { decades: WrapCount[]; currentDecade: WrapCount; oldest: WrapFilm & { year: number } } | null
+  /** Films at least 25 years old, most screened first */
+  classics: { total: number; top: (WrapFilm & { year: number })[] } | null
 
   coverage: {
     country: number

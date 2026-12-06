@@ -1,6 +1,6 @@
 {
   "year": 2026,
-  "generatedAt": "2026-12-06T00:41:48.484Z",
+  "generatedAt": "2026-12-06T00:58:23.511Z",
   "range": {
     "from": "2026-01-01",
     "to": "2026-12-17"
@@ -13,17 +13,18 @@
     "screeningsWithoutDuration": 10
   },
   "filmOfYear": {
-    "id": 519,
-    "title": "LOS COLORES DEL TIEMPO",
-    "poster": "https://image.tmdb.org/t/p/w500/22YFO9PqCw22IE1uDah6RRvCd1c.jpg",
-    "director": "Cédric Klapisch",
-    "durationMinutes": 126,
-    "screenings": 151,
+    "id": 518,
+    "title": "LA ODISEA",
+    "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/tcYM55YaRob9UrPf9vW2lrBpIY8.jpg",
+    "director": "Christopher Nolan",
+    "durationMinutes": 173,
+    "screenings": 101,
     "cinemas": [
       "Cacodelphia",
-      "Cine Lorca",
-      "Cosmos UBA"
-    ]
+      "Cine Lorca"
+    ],
+    "editorial": true,
+    "directorPhoto": "https://image.tmdb.org/t/p/w500/xuAIuYSmsUzKlUMBFGVZaWsY3DZ.jpg"
   },
   "top": [
     {
@@ -187,23 +188,28 @@
   "countries": [
     {
       "name": "Estados Unidos",
-      "count": 50
+      "count": 50,
+      "code": "US"
     },
     {
       "name": "Argentina",
-      "count": 40
+      "count": 40,
+      "code": "AR"
     },
     {
       "name": "Francia",
-      "count": 28
+      "count": 28,
+      "code": "FR"
     },
     {
       "name": "España",
-      "count": 17
+      "count": 17,
+      "code": "ES"
     },
     {
       "name": "Italia",
-      "count": 9
+      "count": 9,
+      "code": "IT"
     }
   ],
   "languages": [
@@ -279,12 +285,12 @@
       {
         "name": "2010s",
         "count": 7
-      },
-      {
-        "name": "2020s",
-        "count": 160
       }
     ],
+    "currentDecade": {
+      "name": "2020s",
+      "count": 160
+    },
     "oldest": {
       "id": 644,
       "title": "LOS INÚTILES",
@@ -297,6 +303,88 @@
       ],
       "year": 1953
     }
+  },
+  "classics": {
+    "total": 19,
+    "top": [
+      {
+        "id": 137,
+        "title": "SIN ALIENTO",
+        "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/iqnXXdyVKPuMngJDuHLYQGq60AN.jpg",
+        "director": "Jean-Luc Godard",
+        "durationMinutes": 90,
+        "screenings": 82,
+        "cinemas": [
+          "Cacodelphia",
+          "Cine Lorca",
+          "Cosmos UBA"
+        ],
+        "year": 1960
+      },
+      {
+        "id": 374,
+        "title": "EL DESPRECIO",
+        "poster": "https://image.tmdb.org/t/p/w500/1sEmVmmQhPfFFdoZWZaMDehCZZ5.jpg",
+        "director": "Jean-Luc Godard",
+        "durationMinutes": 103,
+        "screenings": 44,
+        "cinemas": [
+          "Cacodelphia",
+          "Cine Lorca",
+          "Cosmos UBA"
+        ],
+        "year": 1963
+      },
+      {
+        "id": 415,
+        "title": "EL CONFORMISTA",
+        "poster": "https://image.tmdb.org/t/p/w500/1fOtsLKzGAWJA41NmhRB9yNk0z1.jpg",
+        "director": "Bernardo Bertolucci",
+        "durationMinutes": 113,
+        "screenings": 29,
+        "cinemas": [
+          "Cosmos UBA"
+        ],
+        "year": 1971
+      },
+      {
+        "id": 325,
+        "title": "STOP MAKING SENSE",
+        "poster": "https://image.tmdb.org/t/p/w500/mt5EAeBju9UaDlLGjirM3PMMACK.jpg",
+        "director": "Jonathan Demme",
+        "durationMinutes": 88,
+        "screenings": 28,
+        "cinemas": [
+          "Cosmos UBA"
+        ],
+        "year": 1984
+      },
+      {
+        "id": 508,
+        "title": "ALPHAVILLE",
+        "poster": "https://image.tmdb.org/t/p/w500/ymE2nnxd1XH9yMaHG1EWVHOZ1b1.jpg",
+        "director": "Jean-Luc Godard",
+        "durationMinutes": 99,
+        "screenings": 17,
+        "cinemas": [
+          "Cacodelphia",
+          "Cosmos UBA"
+        ],
+        "year": 1965
+      },
+      {
+        "id": 577,
+        "title": "TERMINATOR 2: EL JUICIO FINAL",
+        "poster": "https://image.tmdb.org/t/p/w500/10xtoK2SFv6ADIeWxr3mcrjko72.jpg",
+        "director": "James Cameron",
+        "durationMinutes": 137,
+        "screenings": 9,
+        "cinemas": [
+          "Cacodelphia"
+        ],
+        "year": 1991
+      }
+    ]
   },
   "coverage": {
     "country": 196,

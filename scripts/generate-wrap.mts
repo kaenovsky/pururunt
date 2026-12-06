@@ -12,9 +12,18 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import pg from 'pg'
 import type { WrapData, WrapFilm, WrapCount } from '../lib/wrap/types.ts'
+import { toCountryCode, formatCountry } from '../lib/country.ts'
 
 /** Minimum share of films with data for an enrichment section to be included. */
 const COVERAGE_THRESHOLD = 0.6
+
+/** Editorial picks per year (the data alone would pick the most screened film). */
+const EDITORIAL: Record<number, { filmOfYearTmdbId?: number }> = {
+  2026: { filmOfYearTmdbId: 1368337 }, // La Odisea (Nolan)
+}
+
+/** Films at least this old count as classics. */
+const CLASSIC_AGE = 25
 
 const year = Number(process.argv[2] ?? new Date().getFullYear())
 if (!Number.isInteger(year) || year < 2000) {
@@ -202,21 +211,7 @@ const directors = [...directorMap.entries()]
 
 // ── Enrichment-dependent sections ──────────────────────────────────────────
 
-const regionNames = new Intl.DisplayNames(['es'], { type: 'region' })
 const languageNames = new Intl.DisplayNames(['es'], { type: 'language' })
-
-function displayCountry(raw: string): string | null {
-  const s = raw.trim()
-  if (!s || /^\d+$/.test(s)) return null
-  if (/^[A-Za-z]{2}$/.test(s)) {
-    try {
-      return regionNames.of(s.toUpperCase()) ?? s
-    } catch {
-      return s
-    }
-  }
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
 
 function displayLanguage(raw: string): string | null {
   const s = raw.trim()
@@ -247,14 +242,50 @@ function tally(values: (string | null)[][], limit = 5): { counts: WrapCount[]; c
 const total = filmList.length
 const enough = (covered: number) => covered / total >= COVERAGE_THRESHOLD
 
-const countryTally = tally(filmList.map((f) => (f.row.country ?? '').split(',').map(displayCountry)))
+// Tally by ISO code ("AR"), shown in Spanish with the code kept for the flag.
+const countryCodeTally = tally(filmList.map((f) => (f.row.country ?? '').split(',').map((c) => toCountryCode(c))))
+const countryTally = {
+  covered: countryCodeTally.covered,
+  counts: countryCodeTally.counts.map((c) => ({ name: formatCountry(c.name), count: c.count, code: c.name })),
+}
 const languageTally = tally(filmList.map((f) => [f.row.language ? displayLanguage(f.row.language) : null]))
 const genreTally = tally(filmList.map((f) => f.row.genres ?? []))
 
 const withYear = filmList.filter((f) => f.row.release_year)
-const decadeTally = tally(withYear.map((f) => [`${Math.floor(f.row.release_year! / 10) * 10}s`]), 10)
+// The current decade dwarfs the rest (new releases), so it's reported apart.
+const currentDecade = Math.floor(year / 10) * 10
+const decadeOf = (y: number) => Math.floor(y / 10) * 10
+const older = withYear.filter((f) => decadeOf(f.row.release_year!) < currentDecade)
+const decadeTally = tally(older.map((f) => [`${decadeOf(f.row.release_year!)}s`]), 20)
 decadeTally.counts.sort((a, b) => a.name.localeCompare(b.name))
 const oldest = [...withYear].sort((a, b) => a.row.release_year! - b.row.release_year!)[0]
+const classics = withYear
+  .filter((f) => f.row.release_year! <= year - CLASSIC_AGE)
+  .sort((a, b) => b.acc.screenings - a.acc.screenings || a.row.release_year! - b.row.release_year!)
+
+// ── Editorial film of the year ─────────────────────────────────────────────
+
+const editorial = EDITORIAL[year] ?? {}
+const pickedFilm = editorial.filmOfYearTmdbId
+  ? filmList.find((f) => f.acc.key === `tmdb:${editorial.filmOfYearTmdbId}`)
+  : undefined
+if (editorial.filmOfYearTmdbId && !pickedFilm) console.warn(`  ⚠ Editorial film ${editorial.filmOfYearTmdbId} has no screenings in ${year}; using the most screened`)
+const filmOfYear = pickedFilm ?? byScreenings[0]
+
+/** Director portrait from TMDB (profile photo), for the film of the year. */
+async function directorPhoto(tmdbId: number | null): Promise<string | null> {
+  const key = process.env.TMDB_API_KEY
+  if (!tmdbId || !key) return null
+  try {
+    const res = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}/credits?api_key=${key}`)
+    if (!res.ok) return null
+    const credits = (await res.json()) as { crew?: { job?: string; profile_path?: string | null }[] }
+    const path = credits.crew?.find((c) => c.job === 'Director' && c.profile_path)?.profile_path
+    return path ? `https://image.tmdb.org/t/p/w500${path}` : null
+  } catch {
+    return null
+  }
+}
 
 // ── Output ─────────────────────────────────────────────────────────────────
 
@@ -272,7 +303,11 @@ const data: WrapData = {
     minutes,
     screeningsWithoutDuration,
   },
-  filmOfYear: toWrapFilm(byScreenings[0]),
+  filmOfYear: {
+    ...toWrapFilm(filmOfYear),
+    editorial: !!pickedFilm,
+    directorPhoto: await directorPhoto(filmOfYear.row.tmdb_id),
+  },
   top: byScreenings.slice(0, 5).map(toWrapFilm),
   longest: longest ? toWrapFilm(longest) : null,
   cinemas,
@@ -287,8 +322,15 @@ const data: WrapData = {
   genres: enough(genreTally.covered) ? genreTally.counts : null,
   decades:
     enough(withYear.length) && oldest
-      ? { decades: decadeTally.counts, oldest: { ...toWrapFilm(oldest), year: oldest.row.release_year! } }
+      ? {
+        decades: decadeTally.counts,
+        currentDecade: { name: `${currentDecade}s`, count: withYear.length - older.length },
+        oldest: { ...toWrapFilm(oldest), year: oldest.row.release_year! },
+      }
       : null,
+  classics: classics.length
+    ? { total: classics.length, top: classics.slice(0, 6).map((f) => ({ ...toWrapFilm(f), year: f.row.release_year! })) }
+    : null,
   coverage: {
     country: countryTally.covered,
     language: languageTally.covered,
@@ -304,7 +346,8 @@ writeFileSync(out, JSON.stringify(data, null, 2) + '\n')
 const pct = (n: number) => `${n}/${total} (${Math.round((n / total) * 100)}%)`
 console.log(`Wrap ${year} → ${out}`)
 console.log(`  ${total} films · ${rows.length} screenings · ${cinemas.length} cinemas · ${minutes} min`)
-console.log(`  Film of the year: ${data.filmOfYear.title} (${data.filmOfYear.screenings})`)
+console.log(`  Film of the year: ${data.filmOfYear.title} (${data.filmOfYear.screenings})${data.filmOfYear.editorial ? ' [editorial]' : ''} · photo: ${data.filmOfYear.directorPhoto ? 'yes' : 'no'}`)
+console.log(`  Classics (≥${CLASSIC_AGE} years): ${data.classics?.total ?? 0}`)
 console.log('  Coverage (needs ≥60% to show the slide):')
 console.log(`    country      ${pct(countryTally.covered)}${data.countries ? '' : '  → hidden'}`)
 console.log(`    language     ${pct(languageTally.covered)}${data.languages ? '' : '  → hidden'}`)
