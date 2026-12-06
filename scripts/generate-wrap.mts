@@ -146,6 +146,7 @@ function toWrapFilm({ acc, row }: (typeof filmList)[number]): WrapFilm {
     poster: row.poster,
     director: row.director,
     durationMinutes: row.duration,
+    genres: row.genres?.slice(0, 2) ?? [],
     screenings: acc.screenings,
     cinemas: [...acc.cinemas].sort(),
   }

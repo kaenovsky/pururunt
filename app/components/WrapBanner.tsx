@@ -17,12 +17,12 @@ export default function WrapBanner() {
       />
       <div className="relative max-w-7xl mx-auto px-4 py-4 md:py-5 flex items-center gap-4">
         <span className="text-3xl md:text-4xl transition-transform duration-500 group-hover:rotate-12" aria-hidden>
-          🌯
+          💡
         </span>
         <div className="flex-1 min-w-0">
           <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-amber-300">Nuevo</p>
           <p className="font-black text-lg md:text-2xl tracking-tight leading-tight">
-            foquito 2026 envuelto
+            wrapcito 2026
             <span className="hidden sm:inline font-medium text-white/70 text-base md:text-lg">
               {' '}· el año en los cines chiquitos
             </span>

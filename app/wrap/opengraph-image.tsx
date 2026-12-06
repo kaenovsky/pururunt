@@ -4,7 +4,7 @@ import wrap2026 from '@/lib/wrap/data/2026.json'
 
 const data = wrap2026 as WrapData
 
-export const alt = `foquito ${data.year} envuelto`
+export const alt = `wrapcito ${data.year}`
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
@@ -26,9 +26,8 @@ export default function Image() {
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', flex: 1 }}>
-          <div style={{ display: 'flex', fontSize: 40, color: '#FDE68A', fontStyle: 'italic' }}>foquito</div>
+          <div style={{ display: 'flex', fontSize: 64, fontWeight: 900, color: '#FDE68A' }}>wrapcito</div>
           <div style={{ display: 'flex', fontSize: 180, fontWeight: 900, lineHeight: 1, letterSpacing: '-0.05em' }}>{data.year}</div>
-          <div style={{ display: 'flex', fontSize: 48, fontWeight: 900, textTransform: 'uppercase' }}>envuelto</div>
           <div style={{ display: 'flex', fontSize: 28, marginTop: 32, color: 'rgba(255,255,255,0.75)' }}>
             {`${data.totals.films} películas · ${nf.format(data.totals.screenings)} funciones · ${data.totals.cinemas} cines`}
           </div>

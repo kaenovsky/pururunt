@@ -1,6 +1,6 @@
 {
   "year": 2026,
-  "generatedAt": "2026-12-06T00:58:23.511Z",
+  "generatedAt": "2026-12-06T01:17:44.995Z",
   "range": {
     "from": "2026-01-01",
     "to": "2026-12-17"
@@ -18,6 +18,10 @@
     "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/tcYM55YaRob9UrPf9vW2lrBpIY8.jpg",
     "director": "Christopher Nolan",
     "durationMinutes": 173,
+    "genres": [
+      "Aventura",
+      "Acción"
+    ],
     "screenings": 101,
     "cinemas": [
       "Cacodelphia",
@@ -33,6 +37,10 @@
       "poster": "https://image.tmdb.org/t/p/w500/22YFO9PqCw22IE1uDah6RRvCd1c.jpg",
       "director": "Cédric Klapisch",
       "durationMinutes": 126,
+      "genres": [
+        "Historia",
+        "Drama"
+      ],
       "screenings": 151,
       "cinemas": [
         "Cacodelphia",
@@ -46,6 +54,9 @@
       "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/fWagBXNDk44UaupYtwQOAvDwGiT.jpg",
       "director": "Maryam Touzani",
       "durationMinutes": 116,
+      "genres": [
+        "Drama"
+      ],
       "screenings": 150,
       "cinemas": [
         "Cine Lorca",
@@ -58,6 +69,10 @@
       "poster": "https://image.tmdb.org/t/p/w500/21JnfyCARiRkms9AZHtTXiZKbIj.jpg",
       "director": "Olivia Wilde",
       "durationMinutes": 107,
+      "genres": [
+        "Comedia",
+        "Drama"
+      ],
       "screenings": 143,
       "cinemas": [
         "Cacodelphia",
@@ -71,6 +86,9 @@
       "poster": "https://image.tmdb.org/t/p/w500/s4a3hpTmws0mNLEn0BNBRiX5q3g.jpg",
       "director": "Joachim Trier",
       "durationMinutes": 133,
+      "genres": [
+        "Drama"
+      ],
       "screenings": 140,
       "cinemas": [
         "Cacodelphia",
@@ -84,6 +102,9 @@
       "poster": "https://image.tmdb.org/t/p/w500/yq3HwogoVCxYkWyEd0aCi62ewjY.jpg",
       "director": "Avelina Prat",
       "durationMinutes": 114,
+      "genres": [
+        "Drama"
+      ],
       "screenings": 126,
       "cinemas": [
         "Cacodelphia",
@@ -97,6 +118,9 @@
     "poster": "https://image.tmdb.org/t/p/w500/mfdOs8iwLQ7T9x1drtfrb1LzyDG.jpg",
     "director": "Mariano Llinás",
     "durationMinutes": 330,
+    "genres": [
+      "Documental"
+    ],
     "screenings": 6,
     "cinemas": [
       "Cacodelphia"
@@ -297,6 +321,10 @@
       "poster": "https://image.tmdb.org/t/p/w500/ua1XUwp1Nx6zndVImR6pr6t4PBJ.jpg",
       "director": "Federico Fellini",
       "durationMinutes": 107,
+      "genres": [
+        "Comedia",
+        "Drama"
+      ],
       "screenings": 7,
       "cinemas": [
         "Cosmos UBA"
@@ -313,6 +341,10 @@
         "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/iqnXXdyVKPuMngJDuHLYQGq60AN.jpg",
         "director": "Jean-Luc Godard",
         "durationMinutes": 90,
+        "genres": [
+          "Drama",
+          "Crimen"
+        ],
         "screenings": 82,
         "cinemas": [
           "Cacodelphia",
@@ -327,6 +359,10 @@
         "poster": "https://image.tmdb.org/t/p/w500/1sEmVmmQhPfFFdoZWZaMDehCZZ5.jpg",
         "director": "Jean-Luc Godard",
         "durationMinutes": 103,
+        "genres": [
+          "Drama",
+          "Romance"
+        ],
         "screenings": 44,
         "cinemas": [
           "Cacodelphia",
@@ -341,6 +377,9 @@
         "poster": "https://image.tmdb.org/t/p/w500/1fOtsLKzGAWJA41NmhRB9yNk0z1.jpg",
         "director": "Bernardo Bertolucci",
         "durationMinutes": 113,
+        "genres": [
+          "Drama"
+        ],
         "screenings": 29,
         "cinemas": [
           "Cosmos UBA"
@@ -353,6 +392,10 @@
         "poster": "https://image.tmdb.org/t/p/w500/mt5EAeBju9UaDlLGjirM3PMMACK.jpg",
         "director": "Jonathan Demme",
         "durationMinutes": 88,
+        "genres": [
+          "Documental",
+          "Música"
+        ],
         "screenings": 28,
         "cinemas": [
           "Cosmos UBA"
@@ -365,6 +408,10 @@
         "poster": "https://image.tmdb.org/t/p/w500/ymE2nnxd1XH9yMaHG1EWVHOZ1b1.jpg",
         "director": "Jean-Luc Godard",
         "durationMinutes": 99,
+        "genres": [
+          "Drama",
+          "Ciencia ficción"
+        ],
         "screenings": 17,
         "cinemas": [
           "Cacodelphia",
@@ -378,6 +425,10 @@
         "poster": "https://image.tmdb.org/t/p/w500/10xtoK2SFv6ADIeWxr3mcrjko72.jpg",
         "director": "James Cameron",
         "durationMinutes": 137,
+        "genres": [
+          "Acción",
+          "Suspense"
+        ],
         "screenings": 9,
         "cinemas": [
           "Cacodelphia"

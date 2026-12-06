@@ -7,6 +7,8 @@ export interface WrapFilm {
   poster: string | null
   director: string | null
   durationMinutes: number | null
+  /** Up to two TMDB genres */
+  genres?: string[]
   screenings: number
   cinemas: string[]
 }

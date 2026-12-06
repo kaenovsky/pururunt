@@ -6,7 +6,7 @@ import WrapStories from './WrapStories'
 // Frozen snapshot: regenerate with `npm run wrap:generate -- 2026`.
 const data = wrap2026 as WrapData
 
-const title = `foquito ${data.year} envuelto 🌯`
+const title = `wrapcito ${data.year} 💡`
 const description = `${data.totals.films} películas y ${data.totals.screenings.toLocaleString('es-AR')} funciones: el año en los cines chiquitos de Buenos Aires.`
 
 export const metadata: Metadata = {

@@ -185,7 +185,7 @@ export default function WrapStories({ data }: { data: WrapData }) {
             ))}
           </div>
           <div className="mt-3 flex items-center justify-between">
-            <span className="text-xl leading-none" aria-label="foquito">🌯</span>
+            <span className="text-xl leading-none" aria-label="foquito">💡</span>
             <div className="flex items-center gap-1" data-interactive>
               <button
                 onClick={() => setPaused((p) => !p)}

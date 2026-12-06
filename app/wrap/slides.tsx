@@ -4,7 +4,7 @@ import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import Link from 'next/link'
 import { animate, motion } from 'framer-motion'
 import { Check, RotateCcw, Share2 } from 'lucide-react'
-import type { WrapCount, WrapData, WrapFilm } from '@/lib/wrap/types'
+import type { WrapData, WrapFilm } from '@/lib/wrap/types'
 
 export interface SlideProps {
   data: WrapData
@@ -108,18 +108,15 @@ const Intro: Slide = ({ data }) => (
         animate={{ rotate: [0, -8, 8, -4, 0] }}
         transition={{ delay: 0.6, duration: 1.2 }}
       >
-        🌯
+        💡
       </motion.div>
     </Rise>
-    <Rise delay={0.15}>
-      <p className="font-logo text-5xl text-amber-200">foquito</p>
-    </Rise>
-    <Rise delay={0.3}>
-      <h1 className="text-8xl font-black tracking-tighter leading-none mt-2">{data.year}</h1>
-      <p className="text-2xl font-black uppercase tracking-tight mt-1">envuelto</p>
+    <Rise delay={0.2}>
+      <p className="text-5xl font-black tracking-tight text-amber-200">wrapcito</p>
+      <h1 className="text-8xl font-black tracking-tighter leading-none mt-1">{data.year}</h1>
     </Rise>
     <Rise delay={0.6}>
-      <p className="mt-8 text-white/70 max-w-64 mx-auto">El año en los cines chiquitos de Buenos Aires, en unas pocas pantallas.</p>
+      <p className="mt-8 text-white/70 max-w-64 mx-auto">El año en los cines chiquitos de Buenos Aires.</p>
     </Rise>
     <Rise delay={1} className="absolute bottom-10 inset-x-0">
       <p className="text-xs text-white/40">Tocá para avanzar · mantené para pausar</p>
@@ -198,11 +195,12 @@ const FilmOfYear: Slide = ({ data }) => {
             <Poster film={film} className="w-44 aspect-2/3" />
           </motion.div>
           {film.directorPhoto && (
-            <motion.img
-              src={film.directorPhoto}
-              alt={film.director ?? ''}
-              draggable={false}
-              className="absolute -bottom-6 -right-10 w-24 h-24 rounded-full object-cover object-top border-4 border-zinc-950 shadow-2xl"
+            <motion.div
+              role="img"
+              aria-label={film.director ?? ''}
+              // Portraits are 2:3 with the face in the upper third: zoom a bit and center it.
+              style={{ backgroundImage: `url(${film.directorPhoto})`, backgroundSize: '125%', backgroundPosition: '50% 28%' }}
+              className="absolute -bottom-6 -right-10 w-24 h-24 rounded-full bg-no-repeat border-4 border-zinc-950 shadow-2xl"
               initial={{ opacity: 0, scale: 0.6 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.7, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
@@ -216,8 +214,8 @@ const FilmOfYear: Slide = ({ data }) => {
         <Rise delay={0.9} className="mt-5">
           <p className="text-lg">
             <span className="font-black text-amber-300">{fmt(film.screenings)} funciones</span>
-            {inAll ? ', en los ' : ', en '}
-            <span className="font-black">{inAll ? `${film.cinemas.length} cines` : film.cinemas.join(' y ')}</span>
+            {' entre '}
+            <span className="font-black">{inAll ? `los ${film.cinemas.length} cines` : `${film.cinemas.length} cines`}</span>
           </p>
         </Rise>
       </div>
@@ -225,36 +223,50 @@ const FilmOfYear: Slide = ({ data }) => {
   )
 }
 
+const filmMeta = (film: WrapFilm) => [film.director, film.genres?.[0]].filter(Boolean).join(' · ')
+
 const Top: Slide = ({ data }) => {
-  const max = data.top[0]?.screenings ?? 1
+  const [first, ...rest] = data.top
   return (
-    <Frame glow="#DC2626">
+    <Frame glow="#DC2626" className="pt-24!">
       <Rise>
         <Kicker>Las que más se proyectaron</Kicker>
-        <h2 className="text-4xl font-black tracking-tight mb-6">Top {data.top.length}</h2>
       </Rise>
-      <ol className="space-y-3">
-        {data.top.map((film, i) => (
-          <Rise key={film.id} delay={0.2 + i * 0.12}>
-            <li className="flex items-center gap-3">
-              <span className="w-6 text-2xl font-black text-white/40 tabular-nums">{i + 1}</span>
-              <Poster film={film} className="w-11 aspect-2/3 shrink-0 text-[6px]! p-0.5!" />
-              <div className="flex-1 min-w-0">
-                <p className="font-bold text-sm leading-tight truncate">{film.title}</p>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <motion.div
-                    className="h-1.5 rounded-full bg-red-400"
-                    initial={{ width: 0 }}
-                    animate={{ width: `${(film.screenings / max) * 75}%` }}
-                    transition={{ delay: 0.4 + i * 0.12, duration: 0.8, ease: 'easeOut' }}
-                  />
-                  <span className="text-xs text-white/60 tabular-nums">{fmt(film.screenings)}</span>
-                </div>
+      {first && (
+        <motion.div
+          className="flex gap-4 items-end"
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.15, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <div className="relative shrink-0">
+            <Poster film={first} className="w-32 aspect-2/3" />
+            <span className="absolute -top-3 -left-3 w-10 h-10 rounded-full bg-red-500 flex items-center justify-center text-xl font-black shadow-lg">1</span>
+          </div>
+          <div className="min-w-0 pb-1">
+            <h2 className="text-2xl font-black tracking-tight leading-tight">{first.title}</h2>
+            <p className="text-sm text-white/60 mt-1">{filmMeta(first)}</p>
+            <p className="text-red-300 font-black mt-2">{fmt(first.screenings)} funciones</p>
+          </div>
+        </motion.div>
+      )}
+      <div className="grid grid-cols-2 gap-x-4 gap-y-5 mt-7">
+        {rest.map((film, i) => (
+          <Rise key={film.id} delay={0.5 + i * 0.12}>
+            <div className="flex gap-2.5">
+              <div className="relative shrink-0">
+                <Poster film={film} className="w-12 aspect-2/3 text-[6px]! p-0.5!" />
+                <span className="absolute -top-2 -left-2 w-6 h-6 rounded-full bg-white text-black flex items-center justify-center text-xs font-black">{i + 2}</span>
               </div>
-            </li>
+              <div className="min-w-0">
+                <p className="font-bold text-xs leading-tight line-clamp-2">{film.title}</p>
+                <p className="text-[10px] text-white/50 mt-0.5 line-clamp-2">{filmMeta(film)}</p>
+                <p className="text-[11px] text-red-300 font-bold mt-0.5 tabular-nums">{fmt(film.screenings)}</p>
+              </div>
+            </div>
           </Rise>
         ))}
-      </ol>
+      </div>
     </Frame>
   )
 }
@@ -267,28 +279,62 @@ const Cinemas: Slide = ({ data }) => {
     <Frame glow="#059669">
       <Rise>
         <Kicker>Los cines</Kicker>
-        <h2 className="text-3xl font-black tracking-tight leading-tight mb-8">
+        <h2 className="text-3xl font-black tracking-tight leading-tight">
           {most.name} dio más funciones.
           {varied.name !== most.name && <span className="text-emerald-300"> {varied.name}, más variedad.</span>}
         </h2>
       </Rise>
-      <div className="space-y-6">
+      <div className="flex-1 flex items-end gap-3 mt-6 min-h-0">
         {data.cinemas.map((c, i) => (
-          <Rise key={c.name} delay={0.3 + i * 0.15}>
-            <p className="font-bold">{c.name}</p>
-            <div className="mt-2 flex items-center gap-2">
-              <motion.div
-                className="h-3 rounded-sm bg-emerald-400"
-                initial={{ width: 0 }}
-                animate={{ width: `${(c.screenings / max) * 70}%` }}
-                transition={{ delay: 0.5 + i * 0.15, duration: 0.9, ease: 'easeOut' }}
-              />
-              <span className="text-sm tabular-nums">{fmt(c.screenings)}</span>
-            </div>
-            <p className="text-sm text-white/60 mt-1">{fmt(c.films)} títulos distintos</p>
-          </Rise>
+          <div key={c.name} className="flex-1 flex flex-col justify-end h-full">
+            <Rise delay={0.6 + i * 0.15}>
+              <p className="text-2xl font-black tabular-nums text-center">{fmt(c.screenings)}</p>
+              <p className="text-[10px] text-white/50 text-center mb-2">funciones</p>
+            </Rise>
+            <motion.div
+              className={`w-full rounded-t-lg ${i === 0 ? 'bg-emerald-400' : 'bg-emerald-400/40'}`}
+              initial={{ height: 0 }}
+              animate={{ height: `${(c.screenings / max) * 70}%` }}
+              transition={{ delay: 0.3 + i * 0.15, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+            />
+            <p className="font-bold text-sm text-center mt-2 leading-tight">{c.name}</p>
+            <p className="text-[11px] text-white/60 text-center">{fmt(c.films)} títulos</p>
+          </div>
         ))}
       </div>
+    </Frame>
+  )
+}
+
+const Languages: Slide = ({ data }) => {
+  const items = data.languages ?? []
+  const max = items[0]?.count ?? 1
+  // Word cloud: size by square root so the leader doesn't swallow the rest.
+  const size = (n: number) => 1.1 + 2.6 * Math.sqrt(n / max)
+  const tints = ['text-pink-200', 'text-pink-300', 'text-fuchsia-300', 'text-rose-300', 'text-pink-400']
+  return (
+    <Frame glow="#DB2777" className="justify-center">
+      <Rise>
+        <Kicker>Lo que más se escuchó</Kicker>
+      </Rise>
+      <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2 mt-4">
+        {items.map((it, i) => (
+          <motion.span
+            key={it.name}
+            className={`font-black tracking-tight leading-none ${tints[i % tints.length]}`}
+            style={{ fontSize: `${size(it.count)}rem` }}
+            initial={{ opacity: 0, y: 20, rotate: i % 2 ? 3 : -3 }}
+            animate={{ opacity: 1, y: 0, rotate: 0 }}
+            transition={{ delay: 0.2 + i * 0.15, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {it.name}
+            <sup className="text-xs font-bold text-white/50 ml-1 align-super">{it.count}</sup>
+          </motion.span>
+        ))}
+      </div>
+      <Rise delay={1.2} className="mt-10">
+        <p className="text-white/60 text-sm">Pelis por idioma original.</p>
+      </Rise>
     </Frame>
   )
 }
@@ -299,42 +345,87 @@ function flag(code?: string) {
   return String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65))
 }
 
-function rankingSlide(kicker: string, title: string, glow: string, bar: string, pick: (d: WrapData) => WrapCount[] | null): Slide {
-  const RankingSlide: Slide = ({ data }) => {
-    const items = pick(data) ?? []
-    const max = items[0]?.count ?? 1
-    return (
-      <Frame glow={glow}>
-        <Rise>
-          <Kicker>{kicker}</Kicker>
-          <h2 className="text-4xl font-black tracking-tight mb-8">{title}</h2>
-        </Rise>
-        <div className="space-y-5">
-          {items.map((it, i) => (
-            <Rise key={it.name} delay={0.2 + i * 0.12}>
-              <div className="flex items-baseline justify-between">
-                <p className="font-bold text-lg">{flag(it.code) && <span className="mr-2">{flag(it.code)}</span>}{it.name}</p>
-                <p className="text-sm text-white/60 tabular-nums">{fmt(it.count)} pelis</p>
-              </div>
-              <motion.div
-                className="mt-1.5 h-2 rounded-full"
-                style={{ background: bar }}
-                initial={{ width: 0 }}
-                animate={{ width: `${(it.count / max) * 100}%` }}
-                transition={{ delay: 0.4 + i * 0.12, duration: 0.8, ease: 'easeOut' }}
-              />
-            </Rise>
-          ))}
+const Countries: Slide = ({ data }) => {
+  const [first, ...rest] = data.countries ?? []
+  if (!first) return null
+  return (
+    <Frame glow="#2563EB">
+      <Rise>
+        <Kicker>De dónde vinieron</Kicker>
+      </Rise>
+      <motion.div
+        className="flex items-center gap-5"
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ delay: 0.15, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <span className="text-8xl leading-none">{flag(first.code) || '🌍'}</span>
+        <div>
+          <p className="text-3xl font-black tracking-tight leading-tight">{first.name}</p>
+          <p className="text-blue-300 font-black text-xl">{fmt(first.count)} pelis</p>
         </div>
-      </Frame>
-    )
-  }
-  return RankingSlide
+      </motion.div>
+      <div className="grid grid-cols-2 gap-3 mt-8">
+        {rest.map((c, i) => (
+          <Rise key={c.name} delay={0.5 + i * 0.12}>
+            <div className="rounded-xl bg-white/10 p-3 flex items-center gap-3">
+              <span className="text-4xl leading-none">{flag(c.code) || '🌍'}</span>
+              <div className="min-w-0">
+                <p className="font-bold text-sm leading-tight truncate">{c.name}</p>
+                <p className="text-xs text-white/60 tabular-nums">{fmt(c.count)} pelis</p>
+              </div>
+            </div>
+          </Rise>
+        ))}
+      </div>
+    </Frame>
+  )
 }
 
-const Languages = rankingSlide('Lo que más se escuchó', 'Idiomas', '#DB2777', '#F9A8D4', (d) => d.languages)
-const Countries = rankingSlide('De dónde vinieron', 'Países', '#2563EB', '#93C5FD', (d) => d.countries)
-const Genres = rankingSlide('Lo que más se vio', 'Géneros', '#CA8A04', '#FDE68A', (d) => d.genres)
+const Genres: Slide = ({ data }) => {
+  const items = data.genres ?? []
+  const colors = ['#FACC15', '#FB923C', '#F472B6', '#A78BFA', '#34D399']
+  const sum = items.reduce((a, g) => a + g.count, 0) || 1
+  const [first] = items
+  return (
+    <Frame glow="#CA8A04">
+      <Rise>
+        <Kicker>Lo que más se vio</Kicker>
+        {first && (
+          <h2 className="text-4xl font-black tracking-tight leading-tight">
+            Ganó el <span className="text-yellow-300">{first.name.toLowerCase()}</span>
+          </h2>
+        )}
+        <p className="text-white/60 mt-1">{fmt(first?.count ?? 0)} de {fmt(data.totals.films)} pelis</p>
+      </Rise>
+      <div className="flex h-10 w-full rounded-full overflow-hidden mt-8">
+        {items.map((g, i) => (
+          <motion.div
+            key={g.name}
+            style={{ background: colors[i % colors.length] }}
+            initial={{ width: 0 }}
+            animate={{ width: `${(g.count / sum) * 100}%` }}
+            transition={{ delay: 0.3 + i * 0.12, duration: 0.7, ease: 'easeOut' }}
+          />
+        ))}
+      </div>
+      <div className="mt-8 space-y-3">
+        {items.map((g, i) => (
+          <Rise key={g.name} delay={0.6 + i * 0.1}>
+            <div className="flex items-center gap-3">
+              <span className="w-3 h-3 rounded-full shrink-0" style={{ background: colors[i % colors.length] }} />
+              <p className="font-bold flex-1">{g.name}</p>
+              <p className="text-sm text-white/60 tabular-nums">{Math.round((g.count / data.totals.films) * 100)}%</p>
+            </div>
+          </Rise>
+        ))}
+      </div>
+      <Rise delay={1.4} className="mt-6">
+        <p className="text-xs text-white/40">Una peli puede tener más de un género.</p>
+      </Rise>
+    </Frame>
+  )
+}
 
 const Decades: Slide = ({ data }) => {
   const dec = data.decades!
@@ -441,7 +532,7 @@ const Rhythm: Slide = ({ data }) => {
       <Rise>
         <Kicker>El ritmo del año</Kicker>
         <h2 className="text-3xl font-black tracking-tight leading-tight">
-          <span className="capitalize text-orange-300">{MONTHS[peak]}</span> fue el mes más intenso
+          <span className="capitalize text-orange-300">{MONTHS[peak]}</span> fue el mes más cargado
         </h2>
         <p className="text-white/60 mt-1">{fmt(max)} funciones</p>
       </Rise>
@@ -500,10 +591,10 @@ function ShareButton({ year }: { year: number }) {
   const [copied, setCopied] = useState(false)
   const onShare = async () => {
     const url = `${window.location.origin}/wrap`
-    const text = `foquito ${year} envuelto 🌯 El año en los cines chiquitos de Buenos Aires`
+    const text = `wrapcito ${year} 💡 El año en los cines chiquitos de Buenos Aires`
     if (navigator.share) {
       try {
-        await navigator.share({ title: `foquito ${year}`, text, url })
+        await navigator.share({ title: `wrapcito ${year}`, text, url })
       } catch {
         // user cancelled
       }
@@ -531,13 +622,11 @@ function ShareButton({ year }: { year: number }) {
 const Outro: Slide = ({ data, restart }) => (
   <Frame glow="#D97706" className="justify-center items-center text-center">
     <Rise>
-      <div className="text-6xl mb-6">🌯</div>
-      <h2 className="text-4xl font-black tracking-tight leading-tight">
-        Gracias por ir al cine en {data.year}
-      </h2>
+      <div className="text-6xl mb-6">💡</div>
+      <h2 className="text-4xl font-black tracking-tight leading-tight">Sigamos yendo al cine</h2>
     </Rise>
     <Rise delay={0.3}>
-      <p className="mt-4 text-white/70">Nos vemos en la sala en {data.year + 1}.</p>
+      <p className="mt-4 text-white/70">Nos vemos en las salas el año que viene.</p>
     </Rise>
     <Rise delay={0.6} className="mt-10 w-full max-w-64 space-y-3">
       <div data-interactive className="space-y-3">
