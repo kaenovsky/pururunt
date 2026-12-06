@@ -18,6 +18,8 @@ export interface WrapCount {
   count: number
   /** ISO country code, for the flag (countries only) */
   code?: string
+  /** ISO codes of the countries behind the films, most films first (languages only) */
+  codes?: string[]
 }
 
 export interface WrapData {
@@ -43,6 +45,12 @@ export interface WrapData {
   longest: WrapFilm | null
 
   cinemas: { name: string; screenings: number; films: number }[]
+  /** Each cinema's film with most screenings there, plus how many films all of them showed.
+   *  (Not "exclusives": gaps in the scraped data make "only here" claims unreliable.) */
+  favorites: {
+    cinemas: { name: string; film: WrapFilm; screeningsHere: number }[]
+    inAll: number
+  }
 
   rhythm: {
     /** screenings per month, index 0 = January */
@@ -55,17 +63,32 @@ export interface WrapData {
 
   // Enrichment-dependent sections. Each is null when the DB doesn't have
   // enough coverage yet (see COVERAGE_THRESHOLD in the generator script).
-  countries: WrapCount[] | null
+  /** Argentina apart, then every foreign country, most films first */
+  countries: {
+    home: WrapCount
+    foreignFilms: number
+    foreignCountries: number
+    top: WrapCount[]
+  } | null
   languages: WrapCount[] | null
   genres: WrapCount[] | null
   /** Decades before the current one (which is reported apart, it dwarfs the rest) */
   decades: {
     decades: WrapCount[]
     currentDecade: WrapCount
+    /** New releases (released in the last few years) vs films OLDER_AGE+ years old */
+    contrast: { recent: number; recentFrom: number; older: number; olderAge: number }
     oldest: WrapFilm & { year: number; originalTitle?: string | null; country?: string | null; synopsis?: string | null }
   } | null
-  /** Films at least 25 years old, most screened first */
-  classics: { total: number; top: (WrapFilm & { year: number })[] } | null
+  /** Films released from `from` to `to` (both included), most screened first */
+  classics: { total: number; from: number; to: number; top: (WrapFilm & { year: number })[] } | null
+  /** Hand-picked remakes (EDITORIAL in the generator), most screened first, with their original */
+  remakes: {
+    film: WrapFilm & { year: number | null }
+    original: { title: string; year: number | null; director: string | null; country: string | null; poster: string | null }
+  }[] | null
+  /** From TMDB keywords: films based on books and on true stories */
+  adaptations: { books: number; trueStories: number; top: WrapFilm[] } | null
 
   coverage: {
     country: number

@@ -43,6 +43,13 @@ export interface ArchivedMovie extends Movie {
   cinemas: string[];
 }
 
+/** A month of the /films archive (by each film's first screening). */
+export interface ArchiveMonth {
+  /** "YYYY-MM" */
+  month: string;
+  count: number;
+}
+
 export interface Cinema {
   id: number;
   name: string;

@@ -18,13 +18,36 @@ import { toCountryCode, formatCountry } from '../lib/country.ts'
 const COVERAGE_THRESHOLD = 0.6
 
 /** Editorial picks per year (the data alone would pick the most screened film). */
-const EDITORIAL: Record<number, { filmOfYearTmdbId?: number; filmOfYearExtraCinemas?: string[] }> = {
-  // La Odisea (Nolan). Cosmos also showed it but the scraper didn't catch those screenings.
-  2026: { filmOfYearTmdbId: 1368337, filmOfYearExtraCinemas: ['Cosmos UBA'] },
+interface Editorial {
+  filmOfYearTmdbId?: number
+  filmOfYearExtraCinemas?: string[]
+  /** Remakes checked by hand (TMDB's "remake" keyword is noisy). `originalTitle`/`originalDirector` override TMDB's. */
+  remakes?: { tmdbId: number; originalTmdbId: number; originalTitle?: string; originalDirector?: string }[]
+}
+const EDITORIAL: Record<number, Editorial> = {
+  2026: {
+    // La Odisea (Nolan). Cosmos also showed it but the scraper didn't catch those screenings.
+    filmOfYearTmdbId: 1368337,
+    filmOfYearExtraCinemas: ['Cosmos UBA'],
+    remakes: [
+      { tmdbId: 950028, originalTmdbId: 717675 }, // La invitación ← Sentimental (Cesc Gay, 2020)
+      { tmdbId: 848700, originalTmdbId: 8286 }, // Minotauro ← La mujer infiel (Chabrol, 1969)
+      { tmdbId: 701387, originalTmdbId: 11297, originalTitle: 'Save the Green Planet!', originalDirector: 'Jang Joon-hwan' }, // Bugonia ← Save the Green Planet! (Jang Joon-hwan, 2003)
+    ],
+  },
 }
 
-/** Films at least this old count as classics. */
-const CLASSIC_AGE = 25
+/** Films released from CLASSIC_FROM to CLASSIC_TO (both included) count as classics (classics slide).
+ *  Older ones are left to the decades slide, which already features the oldest film. */
+const CLASSIC_FROM = 1960
+const CLASSIC_TO = 1980
+/** Films at least this old count as "older" in the new releases vs older contrast (decades slide). */
+const OLDER_AGE = 10
+/** Films released in the last this-many years (plus the current one) count as new releases. */
+const RECENT_YEARS = 4
+
+/** Our own country: shown apart on the countries slide. */
+const HOME_COUNTRY = 'AR'
 
 const year = Number(process.argv[2] ?? new Date().getFullYear())
 if (!Number.isInteger(year) || year < 2000) {
@@ -51,6 +74,7 @@ const releaseYearExpr = cols.has('release_date')
   : cols.has('release_year')
     ? 'm.release_year'
     : 'NULL'
+const eventExpr = cols.has('is_event') ? 'm.is_event' : 'false'
 
 interface Row {
   movie_id: number
@@ -65,15 +89,16 @@ interface Row {
   release_year: number | null
   synopsis: string | null
   original_title: string | null
+  is_event: boolean
   cinema: string | null
   date: string
   time: string
 }
 
-const { rows } = await client.query<Row>(
+const { rows: allRows } = await client.query<Row>(
   `SELECT m.id AS movie_id, m.tmdb_id, m.title, m.poster_url AS poster, m.director,
           m.duration_minutes AS duration, m.country, m.genres, m.synopsis, m.original_title,
-          ${languageExpr} AS language, ${releaseYearExpr} AS release_year,
+          ${languageExpr} AS language, ${releaseYearExpr} AS release_year, ${eventExpr} AS is_event,
           c.name AS cinema, to_char(s.date, 'YYYY-MM-DD') AS date, s.time::text AS time
      FROM screenings s
      JOIN movies m ON m.id = s.movie_id
@@ -84,6 +109,9 @@ const { rows } = await client.query<Row>(
   [`${year}-01-01`, `${year}-12-31`],
 )
 await client.end()
+
+// Events (festivals, cycles, short film sessions) aren't films: left out of every number.
+const rows = allRows.filter((r) => !r.is_event)
 
 if (rows.length === 0) {
   console.error(`No screenings found for ${year}`)
@@ -184,6 +212,28 @@ const cinemas = [...cinemaMap.entries()]
   .map(([name, c]) => ({ name, screenings: c.screenings, films: c.films.size }))
   .sort((a, b) => b.screenings - a.screenings)
 
+const maxEntry = <K,>(m: Map<K, number>) => [...m.entries()].sort((a, b) => b[1] - a[1])[0]
+
+// ── Favorites: each cinema's most screened film ────────────────────────────
+// Only positive evidence (screenings we have), so gaps in other cinemas' data
+// can't make it wrong — unlike "only shown here".
+
+const perCinemaFilm = new Map<string, Map<string, number>>()
+for (const r of rows) {
+  if (!r.cinema) continue
+  const m = perCinemaFilm.get(r.cinema) ?? new Map<string, number>()
+  m.set(filmKey(r), (m.get(filmKey(r)) ?? 0) + 1)
+  perCinemaFilm.set(r.cinema, m)
+}
+const filmByKey = new Map(filmList.map((f) => [f.acc.key, f]))
+const favorites = {
+  cinemas: cinemas.map((c) => {
+    const [key, n] = maxEntry(perCinemaFilm.get(c.name)!)
+    return { name: c.name, film: toWrapFilm(filmByKey.get(key)!), screeningsHere: n }
+  }),
+  inAll: filmList.filter((f) => f.acc.cinemas.size === cinemas.length).length,
+}
+
 // ── Rhythm ─────────────────────────────────────────────────────────────────
 
 const monthly = Array<number>(12).fill(0)
@@ -195,7 +245,6 @@ for (const r of rows) {
   const h = Number(r.time.slice(0, 2))
   perHour.set(h, (perHour.get(h) ?? 0) + 1)
 }
-const maxEntry = <K,>(m: Map<K, number>) => [...m.entries()].sort((a, b) => b[1] - a[1])[0]
 const [busiestDate, busiestDayCount] = maxEntry(perDay)
 const [topHour, topHourCount] = maxEntry(perHour)
 
@@ -283,13 +332,35 @@ function tally(values: (string | null)[][], limit = 5): { counts: WrapCount[]; c
 const total = filmList.length
 const enough = (covered: number) => covered / total >= COVERAGE_THRESHOLD
 
-// Tally by ISO code ("AR"), shown in Spanish with the code kept for the flag.
-const countryCodeTally = tally(filmList.map((f) => (f.row.country ?? '').split(',').map((c) => toCountryCode(c))))
+// Countries by ISO code ("AR"), shown in Spanish with the code kept for the flag.
+const countryCodes = (f: (typeof filmList)[number]) =>
+  [...new Set((f.row.country ?? '').split(',').map((c) => toCountryCode(c)).filter((c): c is string => !!c))]
+const withCountry = filmList.map(countryCodes).filter((cs) => cs.length)
+const homeFilms = withCountry.filter((cs) => cs.includes(HOME_COUNTRY)).length
+const foreign = withCountry.filter((cs) => !cs.includes(HOME_COUNTRY))
+const foreignTally = tally(foreign, 100)
 const countryTally = {
-  covered: countryCodeTally.covered,
-  counts: countryCodeTally.counts.map((c) => ({ name: formatCountry(c.name), count: c.count, code: c.name })),
+  covered: withCountry.length,
+  data: {
+    home: { name: formatCountry(HOME_COUNTRY), count: homeFilms, code: HOME_COUNTRY },
+    foreignFilms: foreign.length,
+    foreignCountries: new Set(foreign.flat()).size,
+    top: foreignTally.counts.map((c) => ({ name: formatCountry(c.name), count: c.count, code: c.name })),
+  },
 }
-const languageTally = tally(filmList.map((f) => [f.row.language ? displayLanguage(f.row.language) : null]))
+
+// Languages, each with the flags of the countries whose films spoke it.
+const languageOf = (f: (typeof filmList)[number]) => (f.row.language ? displayLanguage(f.row.language) : null)
+const languageTally = tally(filmList.map((f) => [languageOf(f)]))
+const languageCounts: WrapCount[] = languageTally.counts.map((l) => {
+  const byCountry = new Map<string, number>()
+  for (const f of filmList) {
+    if (languageOf(f) !== l.name) continue
+    for (const c of countryCodes(f)) byCountry.set(c, (byCountry.get(c) ?? 0) + 1)
+  }
+  const codes = [...byCountry.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([c]) => c)
+  return { ...l, codes }
+})
 const genreTally = tally(filmList.map((f) => f.row.genres ?? []))
 
 const withYear = filmList.filter((f) => f.row.release_year)
@@ -300,9 +371,42 @@ const older = withYear.filter((f) => decadeOf(f.row.release_year!) < currentDeca
 const decadeTally = tally(older.map((f) => [`${decadeOf(f.row.release_year!)}s`]), 20)
 decadeTally.counts.sort((a, b) => a.name.localeCompare(b.name))
 const oldest = [...withYear].sort((a, b) => a.row.release_year! - b.row.release_year!)[0]
+const recentFrom = year - RECENT_YEARS
+const recentCount = withYear.filter((f) => f.row.release_year! >= recentFrom).length
+const olderCount = withYear.filter((f) => f.row.release_year! <= year - OLDER_AGE).length
 const classics = withYear
-  .filter((f) => f.row.release_year! <= year - CLASSIC_AGE)
+  .filter((f) => f.row.release_year! >= CLASSIC_FROM && f.row.release_year! <= CLASSIC_TO)
   .sort((a, b) => b.acc.screenings - a.acc.screenings || a.row.release_year! - b.row.release_year!)
+
+// ── Adaptations (TMDB keywords) ─────────────────────────────────────────────
+
+const BOOK_KEYWORDS = /^based on (novel or book|short story|novel|book)$/
+const TRUE_KEYWORDS = /^(based on true story|based on real person|biography)$/
+
+async function keywords(tmdbId: number): Promise<string[]> {
+  const key = process.env.TMDB_API_KEY
+  if (!key) return []
+  try {
+    const res = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}/keywords?api_key=${key}`)
+    if (!res.ok) return []
+    return (((await res.json()) as { keywords?: { name: string }[] }).keywords ?? []).map((k) => k.name.toLowerCase())
+  } catch {
+    return []
+  }
+}
+
+const withTmdb = byScreenings.filter((f) => f.row.tmdb_id)
+const filmKeywords = new Map<string, string[]>()
+for (let i = 0; i < withTmdb.length; i += 10) {
+  const batch = withTmdb.slice(i, i + 10)
+  const kws = await Promise.all(batch.map((f) => keywords(f.row.tmdb_id!)))
+  batch.forEach((f, j) => filmKeywords.set(f.acc.key, kws[j]))
+}
+const books = withTmdb.filter((f) => filmKeywords.get(f.acc.key)!.some((k) => BOOK_KEYWORDS.test(k)))
+const trueStories = withTmdb.filter((f) => filmKeywords.get(f.acc.key)!.some((k) => TRUE_KEYWORDS.test(k)))
+// Posters already on the classics slide aren't repeated on the adaptations one.
+const classicsShown = new Set(classics.slice(0, 6).map((f) => f.acc.key))
+const keywordCoverage = [...filmKeywords.values()].filter((k) => k.length).length
 
 // ── Editorial film of the year ─────────────────────────────────────────────
 
@@ -312,6 +416,55 @@ const pickedFilm = editorial.filmOfYearTmdbId
   : undefined
 if (editorial.filmOfYearTmdbId && !pickedFilm) console.warn(`  ⚠ Editorial film ${editorial.filmOfYearTmdbId} has no screenings in ${year}; using the most screened`)
 const filmOfYear = pickedFilm ?? byScreenings[0]
+
+// ── Remakes (editorial) ─────────────────────────────────────────────────────
+
+interface TmdbMovie {
+  title?: string
+  release_date?: string
+  poster_path?: string | null
+  production_countries?: { iso_3166_1: string }[]
+  credits?: { crew?: Crew[] }
+}
+async function tmdbMovie(tmdbId: number): Promise<TmdbMovie | null> {
+  const key = process.env.TMDB_API_KEY
+  if (!key) return null
+  try {
+    const res = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}?append_to_response=credits&language=es-AR&api_key=${key}`)
+    return res.ok ? ((await res.json()) as TmdbMovie) : null
+  } catch {
+    return null
+  }
+}
+
+const remakes = (
+  await Promise.all((editorial.remakes ?? []).map(async (r) => {
+    const film = filmList.find((f) => f.acc.key === `tmdb:${r.tmdbId}`)
+    if (!film) {
+      console.warn(`  ⚠ Remake ${r.tmdbId} has no screenings in ${year}; skipped`)
+      return null
+    }
+    const o = await tmdbMovie(r.originalTmdbId)
+    if (!o) {
+      console.warn(`  ⚠ Couldn't fetch original ${r.originalTmdbId} from TMDB; skipped`)
+      return null
+    }
+    const country = o.production_countries?.[0]?.iso_3166_1
+    return {
+      film: { ...toWrapFilm(film), year: film.row.release_year },
+      original: {
+        title: r.originalTitle ?? o.title ?? '',
+        year: o.release_date ? Number(o.release_date.slice(0, 4)) : null,
+        director: r.originalDirector ?? (o.credits?.crew?.filter((c) => c.job === 'Director').map((c) => c.name).join(', ') || null),
+        country: country ? formatCountry(country) : null,
+        poster: o.poster_path ? `https://image.tmdb.org/t/p/w342${o.poster_path}` : null,
+      },
+    }
+  }))
+)
+  .filter((r): r is NonNullable<typeof r> => !!r)
+  .sort((a, b) => b.film.screenings - a.film.screenings)
+  .slice(0, 3)
 
 /** Director portrait from TMDB (larger size), for the film of the year. */
 async function directorPhoto(tmdbId: number | null): Promise<string | null> {
@@ -345,20 +498,22 @@ const data: WrapData = {
   top: byScreenings.slice(0, 5).map(toWrapFilm),
   longest: longest ? toWrapFilm(longest) : null,
   cinemas,
+  favorites,
   rhythm: {
     monthly,
     busiestDay: { date: busiestDate, screenings: busiestDayCount },
     topHour: { hour: topHour, screenings: topHourCount },
   },
   directors,
-  countries: enough(countryTally.covered) ? countryTally.counts : null,
-  languages: enough(languageTally.covered) ? languageTally.counts : null,
+  countries: enough(countryTally.covered) ? countryTally.data : null,
+  languages: enough(languageTally.covered) ? languageCounts : null,
   genres: enough(genreTally.covered) ? genreTally.counts : null,
   decades:
     enough(withYear.length) && oldest
       ? {
         decades: decadeTally.counts,
         currentDecade: { name: `${currentDecade}s`, count: withYear.length - older.length },
+        contrast: { recent: recentCount, recentFrom, older: olderCount, olderAge: OLDER_AGE },
         oldest: {
           ...toWrapFilm(oldest),
           year: oldest.row.release_year!,
@@ -369,7 +524,11 @@ const data: WrapData = {
       }
       : null,
   classics: classics.length
-    ? { total: classics.length, top: classics.slice(0, 6).map((f) => ({ ...toWrapFilm(f), year: f.row.release_year! })) }
+    ? { total: classics.length, from: CLASSIC_FROM, to: CLASSIC_TO, top: classics.slice(0, 6).map((f) => ({ ...toWrapFilm(f), year: f.row.release_year! })) }
+    : null,
+  remakes: remakes.length ? remakes : null,
+  adaptations: enough(keywordCoverage) && books.length
+    ? { books: books.length, trueStories: trueStories.length, top: books.filter((f) => !classicsShown.has(f.acc.key)).slice(0, 6).map(toWrapFilm) }
     : null,
   coverage: {
     country: countryTally.covered,
@@ -387,7 +546,10 @@ const pct = (n: number) => `${n}/${total} (${Math.round((n / total) * 100)}%)`
 console.log(`Wrap ${year} → ${out}`)
 console.log(`  ${total} films · ${rows.length} screenings · ${cinemas.length} cinemas · ${minutes} min`)
 console.log(`  Film of the year: ${data.filmOfYear.title} (${data.filmOfYear.screenings})${data.filmOfYear.editorial ? ' [editorial]' : ''} · photo: ${data.filmOfYear.directorPhoto ? 'yes' : 'no'}`)
-console.log(`  Classics (≥${CLASSIC_AGE} years): ${data.classics?.total ?? 0}`)
+console.log(`  Classics (${CLASSIC_FROM}–${CLASSIC_TO}): ${data.classics?.total ?? 0} · events left out: ${new Set(allRows.filter((r) => r.is_event).map((r) => r.movie_id)).size} (${allRows.length - rows.length} screenings)`)
+console.log(`  New releases (≥${recentFrom}): ${recentCount} · favorites: ${favorites.cinemas.map((c) => `${c.name} ${c.film.title} (${c.screeningsHere})`).join(', ')} · in all: ${favorites.inAll}`)
+console.log(`  Remakes: ${remakes.map((r) => `${r.film.title} ← ${r.original.title} (${r.original.director}, ${r.original.year})`).join(' · ') || 'none'}`)
+console.log(`  Adaptations: ${books.length} books, ${trueStories.length} true stories (keywords for ${pct(keywordCoverage)})${data.adaptations ? '' : '  → hidden'}`)
 console.log('  Coverage (needs ≥60% to show the slide):')
 console.log(`    country      ${pct(countryTally.covered)}${data.countries ? '' : '  → hidden'}`)
 console.log(`    language     ${pct(languageTally.covered)}${data.languages ? '' : '  → hidden'}`)
