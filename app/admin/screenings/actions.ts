@@ -40,9 +40,9 @@ export async function updateScreeningAction(id: number, formData: FormData) {
 export async function deleteScreeningAction(id: number) {
   await requireAuth()
   await deleteScreening(id)
+  // No redirect: called from the list, which re-renders in place (keeps page/filters).
   revalidatePath('/admin/screenings')
   revalidatePath('/')
-  redirect('/admin/screenings')
 }
 
 export async function getRoomsForCinemaAction(cinemaId: number) {

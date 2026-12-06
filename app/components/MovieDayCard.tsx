@@ -4,6 +4,7 @@ import ScreeningModalTrigger from './ScreeningModalTrigger'
 import ShowtimesPopover from './ShowtimesPopover'
 import type { MovieDayGroup } from '@/lib/group-screenings'
 import type { Screening } from '@/lib/types'
+import Poster from '@/app/components/Poster'
 
 // The card always reserves exactly one cinema line + one row of chips, so a movie with
 // 12 showings is the same height as its neighbour with 1. Up to 3 chips fit in a row
@@ -54,18 +55,12 @@ export default function MovieDayCard({ group }: { group: MovieDayGroup }) {
       {/* IMAGEN */}
       <div className="relative aspect-2/3 overflow-hidden rounded-sm bg-neutral-100">
         <Link href={filmHref} className="block relative aspect-2/3 overflow-hidden rounded-sm bg-neutral-100 cursor-pointer">
-          {group.poster ? (
-            <img
-              src={group.poster}
-              alt={group.title}
-              className="w-full h-full object-cover group-hover:opacity-95 transition-opacity duration-300"
-              loading="lazy"
-            />
-          ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center border border-neutral-200">
-              <span className="font-serif-display text-xl text-neutral-400 italic">{group.title}</span>
-            </div>
-          )}
+          <Poster
+            src={group.poster}
+            alt={group.title}
+            className="w-full h-full object-cover group-hover:opacity-95 transition-opacity duration-300"
+            loading="lazy"
+          />
         </Link>
 
         {group.vote_average && (

@@ -3,6 +3,8 @@ import { movies, screenings, cinemas } from '@/lib/schema'
 import { gte, sql, count } from 'drizzle-orm'
 import { Film, Building2, Calendar } from 'lucide-react'
 import Link from 'next/link'
+import { getAllSettings } from '@/lib/settings'
+import SettingsPanel from './settings/SettingsPanel'
 
 async function getStats() {
   const [filmCount, cinemaCount, upcomingCount] = await Promise.all([
@@ -25,6 +27,8 @@ const cards = [
 
 export default async function AdminDashboard() {
   const stats = await getStats()
+  // site_settings may not exist yet (migration 0003 pending)
+  const settings = await getAllSettings().catch(() => null)
 
   return (
     <div>
@@ -49,6 +53,13 @@ export default async function AdminDashboard() {
         <Link href="/admin/cinemas/new"    className="btn-admin-action">+ Add cinema</Link>
         <Link href="/admin/screenings/new" className="btn-admin-action">+ Add screening</Link>
       </div>
+
+      <h2 className="text-lg font-semibold text-neutral-900 mt-10 mb-3">Sitio</h2>
+      {settings ? (
+        <SettingsPanel settings={settings} />
+      ) : (
+        <p className="text-sm text-neutral-500">Falta correr la migración 0003 (site_settings).</p>
+      )}
     </div>
   )
 }

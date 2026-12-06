@@ -1,0 +1,455 @@
+{
+  "year": 2026,
+  "generatedAt": "2026-12-06T01:33:26.060Z",
+  "range": {
+    "from": "2026-01-01",
+    "to": "2026-12-17"
+  },
+  "totals": {
+    "films": 201,
+    "screenings": 5124,
+    "cinemas": 3,
+    "minutes": 579693,
+    "screeningsWithoutDuration": 10
+  },
+  "filmOfYear": {
+    "id": 518,
+    "title": "LA ODISEA",
+    "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/tcYM55YaRob9UrPf9vW2lrBpIY8.jpg",
+    "director": "Christopher Nolan",
+    "durationMinutes": 173,
+    "genres": [
+      "Aventura",
+      "Acción"
+    ],
+    "screenings": 101,
+    "cinemas": [
+      "Cacodelphia",
+      "Cine Lorca",
+      "Cosmos UBA"
+    ],
+    "editorial": true,
+    "directorPhoto": "https://image.tmdb.org/t/p/w500/xuAIuYSmsUzKlUMBFGVZaWsY3DZ.jpg"
+  },
+  "top": [
+    {
+      "id": 519,
+      "title": "LOS COLORES DEL TIEMPO",
+      "poster": "https://image.tmdb.org/t/p/w500/22YFO9PqCw22IE1uDah6RRvCd1c.jpg",
+      "director": "Cédric Klapisch",
+      "durationMinutes": 126,
+      "genres": [
+        "Historia",
+        "Drama"
+      ],
+      "screenings": 151,
+      "cinemas": [
+        "Cacodelphia",
+        "Cine Lorca",
+        "Cosmos UBA"
+      ]
+    },
+    {
+      "id": 276,
+      "title": "CALLE MÁLAGA",
+      "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/fWagBXNDk44UaupYtwQOAvDwGiT.jpg",
+      "director": "Maryam Touzani",
+      "durationMinutes": 116,
+      "genres": [
+        "Drama"
+      ],
+      "screenings": 150,
+      "cinemas": [
+        "Cine Lorca",
+        "Cosmos UBA"
+      ]
+    },
+    {
+      "id": 546,
+      "title": "LA INVITACION",
+      "poster": "https://image.tmdb.org/t/p/w500/21JnfyCARiRkms9AZHtTXiZKbIj.jpg",
+      "director": "Olivia Wilde",
+      "durationMinutes": 107,
+      "genres": [
+        "Comedia",
+        "Drama"
+      ],
+      "screenings": 143,
+      "cinemas": [
+        "Cacodelphia",
+        "Cine Lorca",
+        "Cosmos UBA"
+      ]
+    },
+    {
+      "id": 119,
+      "title": "VALOR SENTIMENTAL",
+      "poster": "https://image.tmdb.org/t/p/w500/s4a3hpTmws0mNLEn0BNBRiX5q3g.jpg",
+      "director": "Joachim Trier",
+      "durationMinutes": 133,
+      "genres": [
+        "Drama"
+      ],
+      "screenings": 140,
+      "cinemas": [
+        "Cacodelphia",
+        "Cine Lorca",
+        "Cosmos UBA"
+      ]
+    },
+    {
+      "id": 573,
+      "title": "UNA QUINTA EN PORTUGAL",
+      "poster": "https://image.tmdb.org/t/p/w500/yq3HwogoVCxYkWyEd0aCi62ewjY.jpg",
+      "director": "Avelina Prat",
+      "durationMinutes": 114,
+      "genres": [
+        "Drama"
+      ],
+      "screenings": 126,
+      "cinemas": [
+        "Cacodelphia",
+        "Cine Lorca"
+      ]
+    }
+  ],
+  "longest": {
+    "id": 623,
+    "title": "BIOGRAFÍA DE JORGE LUIS BORGES",
+    "poster": "https://image.tmdb.org/t/p/w500/mfdOs8iwLQ7T9x1drtfrb1LzyDG.jpg",
+    "director": "Mariano Llinás",
+    "durationMinutes": 330,
+    "genres": [
+      "Documental"
+    ],
+    "screenings": 6,
+    "cinemas": [
+      "Cacodelphia"
+    ]
+  },
+  "cinemas": [
+    {
+      "name": "Cine Lorca",
+      "screenings": 2483,
+      "films": 96
+    },
+    {
+      "name": "Cacodelphia",
+      "screenings": 1362,
+      "films": 137
+    },
+    {
+      "name": "Cosmos UBA",
+      "screenings": 1279,
+      "films": 69
+    }
+  ],
+  "rhythm": {
+    "monthly": [
+      370,
+      507,
+      371,
+      328,
+      404,
+      294,
+      280,
+      490,
+      639,
+      622,
+      587,
+      232
+    ],
+    "busiestDay": {
+      "date": "2026-10-24",
+      "screenings": 28
+    },
+    "topHour": {
+      "hour": 16,
+      "screenings": 913
+    }
+  },
+  "directors": [
+    {
+      "name": "Luis Ortega",
+      "films": [
+        "SIEMPRE ES DE NOCHE",
+        "EL JOCKEY",
+        "CAJA NEGRA",
+        "EL ÁNGEL"
+      ],
+      "photo": "https://image.tmdb.org/t/p/w185/h3HwOm9QwkusqUrImb8kQJsGTiN.jpg"
+    },
+    {
+      "name": "Dag Johan Haugerud",
+      "films": [
+        "SUEÑOS EN OSLO",
+        "LOVE",
+        "SEX"
+      ],
+      "photo": "https://image.tmdb.org/t/p/w185/zOX6yQF2VLyeXZCPh6rhvpMdDPx.jpg"
+    },
+    {
+      "name": "Jean-Luc Godard",
+      "films": [
+        "SIN ALIENTO",
+        "EL DESPRECIO",
+        "ALPHAVILLE"
+      ],
+      "photo": "https://image.tmdb.org/t/p/w185/zP5EDY5MstfkdBmPXNCj8Y6v5KR.jpg"
+    },
+    {
+      "name": "Leonardo Favio",
+      "films": [
+        "NAZARENO CRUZ Y EL LOBO",
+        "SOÑAR SOÑAR",
+        "CRÓNICA DE UN NIÑO SOLO"
+      ],
+      "photo": "https://image.tmdb.org/t/p/w185/4GyTWf8wbAWIG7QXXFvioRBd8Qi.jpg"
+    },
+    {
+      "name": "Juan Cabral",
+      "films": [
+        "EL PARTIDO",
+        "RISA Y LA CABINA DEL VIENTO"
+      ],
+      "photo": "https://image.tmdb.org/t/p/w185/oumpP5uCV3A5OkrpXBWwXALH9Zg.jpg"
+    }
+  ],
+  "countries": [
+    {
+      "name": "Estados Unidos",
+      "count": 50,
+      "code": "US"
+    },
+    {
+      "name": "Argentina",
+      "count": 40,
+      "code": "AR"
+    },
+    {
+      "name": "Francia",
+      "count": 28,
+      "code": "FR"
+    },
+    {
+      "name": "España",
+      "count": 17,
+      "code": "ES"
+    },
+    {
+      "name": "Italia",
+      "count": 9,
+      "code": "IT"
+    }
+  ],
+  "languages": [
+    {
+      "name": "Inglés",
+      "count": 63
+    },
+    {
+      "name": "Español",
+      "count": 61
+    },
+    {
+      "name": "Francés",
+      "count": 29
+    },
+    {
+      "name": "Italiano",
+      "count": 10
+    },
+    {
+      "name": "Coreano",
+      "count": 5
+    }
+  ],
+  "genres": [
+    {
+      "name": "Drama",
+      "count": 116
+    },
+    {
+      "name": "Comedia",
+      "count": 42
+    },
+    {
+      "name": "Suspense",
+      "count": 37
+    },
+    {
+      "name": "Romance",
+      "count": 30
+    },
+    {
+      "name": "Documental",
+      "count": 24
+    }
+  ],
+  "decades": {
+    "decades": [
+      {
+        "name": "1950s",
+        "count": 1
+      },
+      {
+        "name": "1960s",
+        "count": 5
+      },
+      {
+        "name": "1970s",
+        "count": 4
+      },
+      {
+        "name": "1980s",
+        "count": 2
+      },
+      {
+        "name": "1990s",
+        "count": 6
+      },
+      {
+        "name": "2000s",
+        "count": 5
+      },
+      {
+        "name": "2010s",
+        "count": 7
+      }
+    ],
+    "currentDecade": {
+      "name": "2020s",
+      "count": 160
+    },
+    "oldest": {
+      "id": 644,
+      "title": "LOS INÚTILES",
+      "poster": "https://image.tmdb.org/t/p/w500/ua1XUwp1Nx6zndVImR6pr6t4PBJ.jpg",
+      "director": "Federico Fellini",
+      "durationMinutes": 107,
+      "genres": [
+        "Comedia",
+        "Drama"
+      ],
+      "screenings": 7,
+      "cinemas": [
+        "Cosmos UBA"
+      ],
+      "year": 1953,
+      "originalTitle": "I vitelloni",
+      "country": "Italia",
+      "synopsis": "Los vecinos de un pueblo de la costa adriática italiana son gentes amables y corteses que se dedican afanosamente al trabajo. Sólo cinco jóvenes rompen la armonía de la comunidad: ninguno de ellos ha trabajado nunca y ni siquiera se avergüenza de ello."
+    }
+  },
+  "classics": {
+    "total": 19,
+    "top": [
+      {
+        "id": 137,
+        "title": "SIN ALIENTO",
+        "poster": "https://image.tmdb.org/t/p/w600_and_h900_face/iqnXXdyVKPuMngJDuHLYQGq60AN.jpg",
+        "director": "Jean-Luc Godard",
+        "durationMinutes": 90,
+        "genres": [
+          "Drama",
+          "Crimen"
+        ],
+        "screenings": 82,
+        "cinemas": [
+          "Cacodelphia",
+          "Cine Lorca",
+          "Cosmos UBA"
+        ],
+        "year": 1960
+      },
+      {
+        "id": 374,
+        "title": "EL DESPRECIO",
+        "poster": "https://image.tmdb.org/t/p/w500/1sEmVmmQhPfFFdoZWZaMDehCZZ5.jpg",
+        "director": "Jean-Luc Godard",
+        "durationMinutes": 103,
+        "genres": [
+          "Drama",
+          "Romance"
+        ],
+        "screenings": 44,
+        "cinemas": [
+          "Cacodelphia",
+          "Cine Lorca",
+          "Cosmos UBA"
+        ],
+        "year": 1963
+      },
+      {
+        "id": 415,
+        "title": "EL CONFORMISTA",
+        "poster": "https://image.tmdb.org/t/p/w500/1fOtsLKzGAWJA41NmhRB9yNk0z1.jpg",
+        "director": "Bernardo Bertolucci",
+        "durationMinutes": 113,
+        "genres": [
+          "Drama"
+        ],
+        "screenings": 29,
+        "cinemas": [
+          "Cosmos UBA"
+        ],
+        "year": 1971
+      },
+      {
+        "id": 325,
+        "title": "STOP MAKING SENSE",
+        "poster": "https://image.tmdb.org/t/p/w500/mt5EAeBju9UaDlLGjirM3PMMACK.jpg",
+        "director": "Jonathan Demme",
+        "durationMinutes": 88,
+        "genres": [
+          "Documental",
+          "Música"
+        ],
+        "screenings": 28,
+        "cinemas": [
+          "Cosmos UBA"
+        ],
+        "year": 1984
+      },
+      {
+        "id": 508,
+        "title": "ALPHAVILLE",
+        "poster": "https://image.tmdb.org/t/p/w500/ymE2nnxd1XH9yMaHG1EWVHOZ1b1.jpg",
+        "director": "Jean-Luc Godard",
+        "durationMinutes": 99,
+        "genres": [
+          "Drama",
+          "Ciencia ficción"
+        ],
+        "screenings": 17,
+        "cinemas": [
+          "Cacodelphia",
+          "Cosmos UBA"
+        ],
+        "year": 1965
+      },
+      {
+        "id": 577,
+        "title": "TERMINATOR 2: EL JUICIO FINAL",
+        "poster": "https://image.tmdb.org/t/p/w500/10xtoK2SFv6ADIeWxr3mcrjko72.jpg",
+        "director": "James Cameron",
+        "durationMinutes": 137,
+        "genres": [
+          "Acción",
+          "Suspense"
+        ],
+        "screenings": 9,
+        "cinemas": [
+          "Cacodelphia"
+        ],
+        "year": 1991
+      }
+    ]
+  },
+  "coverage": {
+    "country": 196,
+    "language": 196,
+    "genres": 188,
+    "releaseYear": 190
+  }
+}

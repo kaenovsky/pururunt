@@ -5,6 +5,7 @@ import Navbar from '@/app/components/Navbar'
 import Footer from '@/app/components/Footer'
 import { notFound } from 'next/navigation'
 import ScreeningModalTrigger from '@/app/components/ScreeningModalTrigger'
+import Poster from '@/app/components/Poster'
 
 export const revalidate = 3600
 
@@ -48,17 +49,7 @@ export default async function ScreeningPage({ params }: { params: Promise<{ id: 
             <div className="sticky top-24">
               <div className="relative aspect-2/3 rounded-sm overflow-hidden bg-neutral-100 shadow-2xl mb-6">
                 <Link href={`/film/${screening.movie_id}`}>
-                  {screening.poster ? (
-                    <img 
-                      src={screening.poster} 
-                      alt={screening.title} 
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center p-6 text-center border border-neutral-200">
-                      <span className="font-serif-display text-2xl text-neutral-400 italic">{screening.title}</span>
-                    </div>
-                  )}
+                  <Poster src={screening.poster} alt={screening.title} className="w-full h-full object-cover" />
                 </Link>
               </div>
 

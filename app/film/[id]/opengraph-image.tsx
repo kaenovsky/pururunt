@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { getMovieById } from '@/lib/db';
+import { formatCountry } from '@/lib/country'
 
 export const runtime = 'nodejs';
 export const alt = 'Cartelera foquito.ar';
@@ -72,7 +73,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
               {movie.country && (
                 <>
                   <span style={{ color: '#404040' }}>|</span>
-                  <span>{movie.country}</span>
+                  <span>{formatCountry(movie.country)}</span>
                 </>
               )}
             </div>
