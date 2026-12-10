@@ -19,10 +19,11 @@ export default function NewCinemaPage() {
           </div>
 
           <div className="sm:col-span-2">
-            <p className="text-sm font-semibold text-neutral-700 mb-3">First room (optional)</p>
+            <p className="text-sm font-semibold text-neutral-700 mb-3">Primera sala</p>
             <div className="max-w-xs">
               <label className="form-label" htmlFor="roomNumber">Room number</label>
-              <input id="roomNumber" name="roomNumber" placeholder="1" className="form-input" />
+              <input id="roomNumber" name="roomNumber" placeholder="General" className="form-input" />
+              <p className="mt-1 text-xs text-neutral-500">Vacío = &quot;General&quot;, para cines que no informan la sala.</p>
             </div>
           </div>
         </div>

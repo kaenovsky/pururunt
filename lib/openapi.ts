@@ -20,6 +20,7 @@ const screeningSchema = {
     director:     { type: 'string',  nullable: true, description: 'Film director' },
     country:      { type: 'string',  nullable: true, description: 'Country of origin' },
     is_event:     { type: 'boolean',              description: 'Festival, cycle or special screening rather than a film' },
+    is_series:    { type: 'boolean',              description: 'TV show screened as a film; tmdb_id is a TMDB TV id' },
   },
   required: ['id', 'movie_id', 'title', 'cinema', 'date', 'time'],
 };
@@ -39,6 +40,7 @@ const movieSchema = {
     country:      { type: 'string',  nullable: true, description: 'Country of origin' },
     isFeatured:   { type: 'boolean', nullable: true, description: 'Shown in the hero section' },
     is_event:     { type: 'boolean',              description: 'Festival, cycle or special screening rather than a film' },
+    is_series:    { type: 'boolean',              description: 'TV show screened as a film; tmdb_id is a TMDB TV id' },
   },
   required: ['id', 'title'],
 };

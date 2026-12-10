@@ -78,7 +78,7 @@ export async function scrapeCosmos(websiteUrl?: string | null): Promise<ScrapedM
           movie.screenings.push({
             date: `${yyyy}-${mmStr}-${ddStr}`,
             time: cleanTime,
-            room: '1',
+            room: null,
             format: null,
           })
         }

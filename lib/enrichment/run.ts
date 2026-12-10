@@ -9,7 +9,7 @@ import 'server-only'
 
 import { db } from '@/lib/db'
 import { movies, screenings, rooms, cinemas, enrichmentRuns, enrichmentProposals, movieChanges } from '@/lib/schema'
-import { recordMovieChanges, sameFieldValue, coerceFieldValue, type AdminFilm } from '@/lib/admin-db'
+import { recordMovieChanges, dropScreeningsTakenBy, sameFieldValue, coerceFieldValue, type AdminFilm } from '@/lib/admin-db'
 import { fetchTmdbDetails, type TmdbDetails } from '@/lib/scraper/tmdb'
 import { isStorageConfigured, mirrorPoster } from '@/lib/storage'
 import { assessMatch, findMatch, type Candidate, type FilmContext } from './match'
@@ -64,8 +64,9 @@ async function analyzeFilm(film: AdminFilm, ctx: Ctx, opts: { trusted?: boolean 
     return out
   }
 
-  // Events (festivals, cycles) aren't films: nothing to look up on TMDB.
-  if (film.isEvent) return out
+  // Events (festivals, cycles) aren't films, and series match against TMDB TV, which
+  // the movie search can't do: nothing to look up.
+  if (film.isEvent || film.isSeries) return out
 
   if (DIRTY_TITLE_RE.test(film.title)) {
     const clean = cleanTitle(film.title).query
@@ -627,8 +628,8 @@ export type MatchReviewFilm = MatchReview['films'] extends Map<number, infer F> 
 
 /**
  * Merges a duplicate into the film to keep: moves its screenings, fills the
- * keeper's empty fields from it, and deletes it. (Slots are unique per room/time,
- * so moving screenings can't collide.)
+ * keeper's empty fields from it, and deletes it. Screenings the keeper already has
+ * at the same room and time are dropped instead of moved.
  */
 export async function mergeFilm(sourceId: number, targetId: number) {
   if (sourceId === targetId) throw new Error('Es la misma película')
@@ -636,6 +637,7 @@ export async function mergeFilm(sourceId: number, targetId: number) {
     const [source] = await tx.select().from(movies).where(eq(movies.id, sourceId))
     const [target] = await tx.select().from(movies).where(eq(movies.id, targetId))
     if (!source || !target) throw new Error('Película no encontrada')
+    await dropScreeningsTakenBy(tx, sourceId, targetId)
     const moved = await tx.update(screenings).set({ movieId: targetId, updatedAt: new Date() })
       .where(eq(screenings.movieId, sourceId)).returning({ id: screenings.id })
     const fill: Partial<AdminFilm> = {}

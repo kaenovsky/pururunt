@@ -67,12 +67,16 @@ export const movies = pgTable('movies', {
   // ── Added in 0004 ──
   /** Festival, cycle or special screening: no TMDB/Letterboxd, skipped by TMDB runs and health filters */
   isEvent: boolean('is_event').notNull().default(false),
+  // ── Added in 0005 ──
+  /** A TV show screened as a film: tmdb_id is a TMDB TV id (/tv/{id}), no Letterboxd, skipped by TMDB runs */
+  isSeries: boolean('is_series').notNull().default(false),
 }, (t) => [
   unique('movies_title_unique').on(t.title),
 ]);
 
 // NOTE: movie_id is nullable in the real DB. Deleting a movie CASCADES to its
 // screenings — reassign them first when merging duplicates.
+// room_id: a real room only where the source says so; otherwise the cinema's "General" room.
 export const screenings = pgTable('screenings', {
   id: serial('id').primaryKey(),
   movieId: integer('movie_id'),
@@ -93,7 +97,9 @@ export const screenings = pgTable('screenings', {
   index('idx_screenings_room_id').on(t.roomId),
   foreignKey({ columns: [t.movieId], foreignColumns: [movies.id], name: 'screenings_movie_id_fkey' }).onDelete('cascade'),
   foreignKey({ columns: [t.roomId], foreignColumns: [rooms.id], name: 'screenings_room_id_fkey' }).onDelete('cascade'),
-  unique('unique_screening_slot').on(t.roomId, t.date, t.time),
+  // 0006: the film is part of the key. Rooms are only known for some cinemas (Lorca);
+  // the rest load everything into one "General" room, where films overlap.
+  unique('unique_screening').on(t.roomId, t.date, t.time, t.movieId),
 ]);
 
 /** Legacy table written by the n8n workflow. */

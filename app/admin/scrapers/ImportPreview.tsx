@@ -2,6 +2,7 @@
 import { useState, useTransition } from 'react'
 import type { ImportPlan, ImportPlanMovie, ImportDecisions, ImportResult, MovieOverride } from '@/lib/scraper/import'
 import { confirmImportAction, lookupTmdbAction, type TmdbLookup } from './actions'
+import { tmdbUrl } from '@/lib/tmdb-url'
 
 function Poster({ src, alt }: { src: string | null; alt: string }) {
   if (!src) return <div className="w-12 h-16 rounded bg-neutral-100 border border-neutral-200 shrink-0" />
@@ -26,7 +27,7 @@ export default function ImportPreview({
   const [overrides, setOverrides] = useState<Record<string, MovieOverride>>({})
   const [result, setResult] = useState<ImportResult | null>(null)
   // Per new movie: result of "Completar desde TMDB" for a hand-entered ID.
-  const [tmdbLookups, setTmdbLookups] = useState<Record<string, TmdbLookup & { id: number }>>({})
+  const [tmdbLookups, setTmdbLookups] = useState<Record<string, TmdbLookup & { id: number; series: boolean }>>({})
   const [tmdbLoading, setTmdbLoading] = useState<Record<string, boolean>>({})
   const [tmdbErrors, setTmdbErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
@@ -40,7 +41,6 @@ export default function ImportPreview({
   }
 
   const newScreenings = plan.screenings.filter((s) => s.status === 'new')
-  const changedScreenings = plan.screenings.filter((s) => s.status === 'movie_changed')
   const unchangedScreenings = plan.screenings.filter((s) => s.status === 'unchanged')
 
   function toggleDelete(id: number) {
@@ -61,7 +61,8 @@ export default function ImportPreview({
           .map((m) => [m.key, m.duplicateSuggestionId as number]),
         ...newMovies
           .filter((m) => merge[m.key] && tmdbLookups[m.key]?.existing &&
-            (overrides[m.key]?.tmdbId ?? String(m.tmdbId ?? '')) === String(tmdbLookups[m.key].id))
+            (overrides[m.key]?.tmdbId ?? String(m.tmdbId ?? '')) === String(tmdbLookups[m.key].id) &&
+            !!overrides[m.key]?.isSeries === tmdbLookups[m.key].series)
           .map((m) => [m.key, tmdbLookups[m.key].existing!.id]),
       ]),
       deleteOrphanIds: Array.from(deleteIds),
@@ -83,7 +84,6 @@ export default function ImportPreview({
         <ul className="text-neutral-600 list-disc list-inside space-y-0.5">
           <li>{result.moviesCreated} películas creadas, {result.moviesUpdated} actualizadas</li>
           <li>{result.screeningsCreated} funciones nuevas</li>
-          <li>{result.screeningsReassigned} funciones reasignadas a otra película</li>
           <li>{result.screeningsDeleted} funciones eliminadas</li>
         </ul>
         <button type="button" onClick={onDone} className="text-sm text-neutral-500 hover:text-neutral-900 underline">
@@ -95,16 +95,17 @@ export default function ImportPreview({
 
   async function completeFromTmdb(m: ImportPlanMovie, idText: string) {
     const id = parseInt(idText, 10)
+    const series = !!overrides[m.key]?.isSeries
     setTmdbLoading((p) => ({ ...p, [m.key]: true }))
     setTmdbErrors((p) => ({ ...p, [m.key]: '' }))
     try {
-      const lookup = await lookupTmdbAction(id)
-      setTmdbLookups((p) => ({ ...p, [m.key]: { ...lookup, id } }))
+      const lookup = await lookupTmdbAction(id, undefined, series)
+      setTmdbLookups((p) => ({ ...p, [m.key]: { ...lookup, id, series } }))
       // Default to linking when the movie is already in the DB — that's almost always right.
       setMerge((p) => ({ ...p, [m.key]: !!lookup.existing }))
       const d = lookup.details
       if (!d) {
-        setTmdbErrors((p) => ({ ...p, [m.key]: `No se encontró la película ${id} en TMDB` }))
+        setTmdbErrors((p) => ({ ...p, [m.key]: series ? `No se encontró la serie ${id} en TMDB (TV)` : `No se encontró la película ${id} en TMDB` }))
         return
       }
       // Title and rating stay as the cinema lists them. Duration only fills a gap, since
@@ -133,7 +134,7 @@ export default function ImportPreview({
     }
   }
 
-  type TextField = Exclude<keyof MovieOverride, 'isFeatured'>
+  type TextField = Exclude<keyof MovieOverride, 'isFeatured' | 'isSeries'>
   function editableField(m: ImportPlanMovie, field: TextField, current: string | null) {
     return overrides[m.key]?.[field] ?? current ?? ''
   }
@@ -142,7 +143,7 @@ export default function ImportPreview({
     <div className="space-y-5 text-sm">
       {plan.unresolvedRooms.length > 0 && (
         <div className="bg-amber-50 border border-amber-200 text-amber-800 rounded-md px-3 py-2">
-          No se encontraron las salas: {plan.unresolvedRooms.join(', ')}. Esas funciones no se van a importar — creá la sala en Cinemas primero.
+          No se encontraron las salas: {plan.unresolvedRooms.join(', ')}. Esas funciones no se van a importar — creá la sala en Cinemas primero (&quot;General&quot; para los cines que no informan sala).
         </div>
       )}
 
@@ -151,7 +152,6 @@ export default function ImportPreview({
         <span>{existingMovies.length} existentes</span>
         <span>{duplicateMovies.length} posibles duplicados</span>
         <span>{newScreenings.length} funciones nuevas</span>
-        <span>{changedScreenings.length} cambian de película</span>
         <span>{unchangedScreenings.length} sin cambios</span>
       </div>
 
@@ -243,10 +243,19 @@ export default function ImportPreview({
                           value={editableField(m, 'tmdbId', m.tmdbId != null ? String(m.tmdbId) : null)}
                           onChange={(e) => setOverride(m.key, 'tmdbId', e.target.value)}
                           inputMode="numeric"
-                          placeholder="TMDB ID"
+                          placeholder={overrides[m.key]?.isSeries ? 'TMDB TV ID' : 'TMDB ID'}
                           className="form-input text-xs"
                         />
                       </div>
+                      <label className="flex items-center gap-1 text-xs text-neutral-600 whitespace-nowrap" title="El ID es de TMDB TV (themoviedb.org/tv/…)">
+                        <input
+                          type="checkbox"
+                          checked={!!overrides[m.key]?.isSeries}
+                          onChange={(e) => setOverride(m.key, 'isSeries', e.target.checked)}
+                          className="h-4 w-4 rounded border-neutral-300 accent-neutral-900"
+                        />
+                        Serie
+                      </label>
                       {(() => {
                         const id = editableField(m, 'tmdbId', m.tmdbId != null ? String(m.tmdbId) : null)
                         if (!/^\d+$/.test(id)) return null
@@ -261,7 +270,7 @@ export default function ImportPreview({
                               {tmdbLoading[m.key] ? 'Buscando…' : 'Completar desde TMDB'}
                             </button>
                             <a
-                              href={`https://www.themoviedb.org/movie/${id}`}
+                              href={tmdbUrl(id, overrides[m.key]?.isSeries)}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-xs text-neutral-500 hover:text-neutral-900 underline whitespace-nowrap"
@@ -295,7 +304,8 @@ export default function ImportPreview({
                       const lookup = tmdbLookups[m.key]
                       const existing = lookup?.existing
                       // Stale once the ID was edited after the lookup.
-                      if (!existing || editableField(m, 'tmdbId', m.tmdbId != null ? String(m.tmdbId) : null) !== String(lookup.id)) return null
+                      if (!existing || editableField(m, 'tmdbId', m.tmdbId != null ? String(m.tmdbId) : null) !== String(lookup.id) ||
+                        !!overrides[m.key]?.isSeries !== lookup.series) return null
                       return (
                         <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-md px-2 py-1.5">
                           <Poster src={existing.posterUrl} alt={existing.title} />
@@ -402,19 +412,6 @@ export default function ImportPreview({
                   />
                   <span className="text-neutral-700">Son la misma película — fusionar en vez de crear una nueva</span>
                 </label>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {changedScreenings.length > 0 && (
-        <div>
-          <h3 className="font-medium text-neutral-900 mb-2">Funciones que cambian de película</h3>
-          <ul className="space-y-1 text-neutral-600">
-            {changedScreenings.map((s, i) => (
-              <li key={i}>
-                Sala {s.roomNumber} · {s.date} {s.time.slice(0, 5)} — {s.previousMovieTitle} → {plan.movies.find((m) => m.key === s.movieKey)?.title}
               </li>
             ))}
           </ul>

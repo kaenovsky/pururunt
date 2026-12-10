@@ -16,10 +16,9 @@ export async function createCinemaAction(formData: FormData) {
     active:  formData.get('active') !== 'false',
   })
 
-  const roomNumber = (formData.get('roomNumber') as string)?.trim()
-  if (roomNumber) {
-    await createRoom({ cinemaId: cinema.id, number: roomNumber })
-  }
+  // Every cinema needs a room to hold screenings; "General" when its sources don't say which.
+  const roomNumber = (formData.get('roomNumber') as string)?.trim() || 'General'
+  await createRoom({ cinemaId: cinema.id, number: roomNumber })
 
   revalidatePath('/admin/cinemas')
   redirect('/admin/cinemas')

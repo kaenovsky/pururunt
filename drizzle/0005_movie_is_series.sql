@@ -1,0 +1,1 @@
+ALTER TABLE "movies" ADD COLUMN "is_series" boolean DEFAULT false NOT NULL;

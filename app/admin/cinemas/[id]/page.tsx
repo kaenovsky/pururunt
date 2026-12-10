@@ -68,7 +68,7 @@ export default async function EditCinemaPage({ params }: { params: Promise<{ id:
                 {rooms.map((room) => (
                   <tr key={room.id} className="hover:bg-neutral-50">
                     <td className="px-4 py-2 text-neutral-700">
-                      {room.number ? `Room ${room.number}` : `Room #${room.id}`}
+                      {room.number ? `Sala ${room.number}` : `Sala #${room.id}`}
                     </td>
                     <td className="px-4 py-2 flex justify-end">
                       <DeleteButton

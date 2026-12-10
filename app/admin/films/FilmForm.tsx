@@ -13,6 +13,7 @@ interface FilmFormProps {
 export default function FilmForm({ film, action }: FilmFormProps) {
   const formRef = useRef<HTMLFormElement>(null)
   const [poster, setPoster] = useState(film?.posterUrl ?? '')
+  const [isSeries, setIsSeries] = useState(film?.isSeries ?? false)
 
   // Inputs stay uncontrolled (defaultValue + FormData on submit); the TMDB panel
   // reads and writes their DOM values directly. The poster is controlled because
@@ -41,6 +42,7 @@ export default function FilmForm({ film, action }: FilmFormProps) {
             filmId={film?.id}
             initialTmdbId={film?.tmdbId ?? null}
             title={film?.title ?? ''}
+            series={isSeries}
             getField={getField}
             setField={setField}
           />
@@ -116,6 +118,15 @@ export default function FilmForm({ film, action }: FilmFormProps) {
           <label htmlFor="isEvent" className="text-sm text-neutral-700">
             <span className="font-medium">Es un evento</span> (festival, ciclo, función especial)
             <span className="block text-xs text-neutral-500">Sin link a Letterboxd ni datos de película; las corridas TMDB y los filtros de salud lo saltean.</span>
+          </label>
+        </div>
+
+        <div className="sm:col-span-2 flex items-start gap-3">
+          <input id="isSeries" name="isSeries" type="checkbox" checked={isSeries} onChange={(e) => setIsSeries(e.target.checked)}
+            className="h-4 w-4 mt-0.5 rounded border-neutral-300 accent-neutral-900" />
+          <label htmlFor="isSeries" className="text-sm text-neutral-700">
+            <span className="font-medium">Es una serie</span> (miniserie o episodios proyectados como película)
+            <span className="block text-xs text-neutral-500">El TMDB ID es de TMDB TV (themoviedb.org/tv/…): la búsqueda y el comparar usan series. Sin link a Letterboxd; las corridas TMDB la saltean.</span>
           </label>
         </div>
       </div>

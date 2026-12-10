@@ -19,6 +19,8 @@ export interface Screening {
   country: string | null;
   /** Festival, cycle or special screening (no TMDB/Letterboxd) */
   is_event: boolean;
+  /** TV show screened as a film: tmdb_id is a TMDB TV id, no Letterboxd */
+  is_series: boolean;
 }
 
 export interface Movie {
@@ -36,6 +38,8 @@ export interface Movie {
   manualEdit: boolean | null;
   /** Festival, cycle or special screening (no TMDB/Letterboxd) */
   is_event: boolean;
+  /** TV show screened as a film: tmdb_id is a TMDB TV id, no Letterboxd */
+  is_series: boolean;
 }
 
 export interface ArchivedMovie extends Movie {

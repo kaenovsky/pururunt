@@ -91,7 +91,7 @@ export default function ScreeningForm({
             </option>
             {rooms.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.number ? `Room ${r.number}` : `Room #${r.id}`}
+                {r.number ? `Sala ${r.number}` : `Sala #${r.id}`}
               </option>
             ))}
           </select>

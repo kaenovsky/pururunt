@@ -89,16 +89,18 @@ export interface TmdbLookup {
 // For a TMDB ID typed in by hand (import preview, film edit form): fetches its details
 // and whether another movie in the DB already has it. In the import preview the automatic
 // duplicate check ran when the plan was built, so it never saw this ID. `excludeMovieId`
-// keeps the film being edited from matching itself.
-export async function lookupTmdbAction(tmdbId: number, excludeMovieId?: number): Promise<TmdbLookup> {
+// keeps the film being edited from matching itself. `series` reads the id as a TMDB TV id.
+export async function lookupTmdbAction(tmdbId: number, excludeMovieId?: number, series = false): Promise<TmdbLookup> {
   await requireAuth()
   const [details, [existing]] = await Promise.all([
-    fetchTmdbDetails(tmdbId),
+    fetchTmdbDetails(tmdbId, series),
     db.select({ id: movies.id, title: movies.title, posterUrl: movies.posterUrl })
       .from(movies)
-      .where(excludeMovieId != null
-        ? and(eq(movies.tmdbId, tmdbId), ne(movies.id, excludeMovieId))
-        : eq(movies.tmdbId, tmdbId))
+      .where(and(
+        eq(movies.tmdbId, tmdbId),
+        eq(movies.isSeries, series),
+        excludeMovieId != null ? ne(movies.id, excludeMovieId) : undefined,
+      ))
       .limit(1),
   ])
   return { details, existing: existing ?? null }

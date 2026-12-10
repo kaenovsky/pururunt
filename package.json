@@ -11,6 +11,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:baseline": "node --env-file=.env scripts/db-baseline.mts",
     "db:backup": "scripts/db-backup.sh",
+    "db:local": "scripts/db-local.sh",
     "wrap:generate": "node --env-file=.env scripts/generate-wrap.mts"
   },
   "dependencies": {

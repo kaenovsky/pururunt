@@ -207,7 +207,7 @@ export function parseCacodelphiaNewsletter(html: string, periodText: string): Sc
     moviesByTitle.get(s.movieTitle)!.screenings.push({
       date: s.date,
       time: s.time,
-      room: '1',
+      room: null,
       format: null,
     })
   }

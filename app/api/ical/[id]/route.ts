@@ -54,7 +54,7 @@ function generateICalContent(screening: Screening): string {
     `DTSTART:${fmt(startTime)}`,
     `DTEND:${fmt(endTime)}`,
     `SUMMARY:${screening.title} en ${screening.cinema}`,
-    `DESCRIPTION:${screening.overview ? screening.overview.replace(/\n/g, '\\n') : 'Función de cine'}\\n\\nSala: ${screening.room || 'General'}\\nRating: ${screening.rating || 'N/A'}\\nFormato: ${screening.format || '2D'}`,
+    `DESCRIPTION:${screening.overview ? screening.overview.replace(/\n/g, '\\n') : 'Función de cine'}\\n\\n${screening.room && screening.room !== 'General' ? `Sala: ${screening.room}\\n` : ''}Rating: ${screening.rating || 'N/A'}\\nFormato: ${screening.format || '2D'}`,
     `LOCATION:${screening.cinema}`,
     `URL:${SITE_URL}/screening/${screening.id}`,
     'END:VEVENT',
