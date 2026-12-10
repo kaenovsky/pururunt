@@ -3,7 +3,7 @@
 #   npm run db:backup
 set -euo pipefail
 cd "$(dirname "$0")/.."
-DATABASE_URL="${DATABASE_URL:-$(grep '^DATABASE_URL=' .env | cut -d= -f2-)}"
+DATABASE_URL="${DATABASE_URL:-$(grep '^DATABASE_URL=' .env | cut -d= -f2- | sed -E 's/^["'"'"']|["'"'"']$//g')}"
 mkdir -p backups
 out="backups/foquito-$(date +%Y%m%d-%H%M%S).dump"
 pg_dump --format=custom --no-owner --no-privileges --dbname="$DATABASE_URL" --file="$out"

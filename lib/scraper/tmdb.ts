@@ -18,12 +18,21 @@ interface TmdbSearchResponse {
 interface TmdbTranslation {
   iso_639_1: string
   iso_3166_1: string
-  data?: { title?: string; overview?: string }
+  data?: { title?: string; name?: string; overview?: string }
 }
 
 interface TmdbMovieDetails {
   title?: string
   original_title?: string
+  // TV (/tv/{id}) uses name/original_name/first_air_date and has no single runtime
+  name?: string
+  original_name?: string
+  first_air_date?: string
+  episode_run_time?: number[]
+  number_of_episodes?: number
+  type?: string
+  last_episode_to_air?: { runtime?: number | null } | null
+  created_by?: { id?: number; name?: string }[]
   original_language?: string
   overview?: string
   poster_path?: string | null
@@ -81,7 +90,8 @@ function pickSpanish(translations: TmdbTranslation[], key: 'title' | 'overview')
   for (const locale of SPANISH_LOCALES) {
     const [lang, region] = locale.split('-')
     const t = translations.find((t) => t.iso_639_1 === lang && t.iso_3166_1 === region)
-    const value = t?.data?.[key]?.trim()
+    // TV translations carry `name` instead of `title`
+    const value = (key === 'title' ? t?.data?.title || t?.data?.name : t?.data?.[key])?.trim()
     if (value) return { value, locale }
   }
   return null
@@ -107,14 +117,25 @@ async function latinName(name: string, personId: number | undefined, apiKey: str
   }
 }
 
+/**
+ * Runtime of a TV show as the cinemas screen it: a miniseries is shown whole
+ * (episodes × episode length); anything else, one episode.
+ */
+function tvRuntime(data: TmdbMovieDetails): number | null {
+  const episode = data.episode_run_time?.[0] || data.last_episode_to_air?.runtime || null
+  if (!episode) return null
+  return data.type === 'Miniseries' && data.number_of_episodes ? episode * data.number_of_episodes : episode
+}
+
 // The search endpoint doesn't return crew or runtime, so director/duration need a
 // second request. Exported on its own so a manually entered TMDB ID can reuse it.
-export async function fetchTmdbDetails(tmdbId: number): Promise<TmdbDetails | null> {
+// `series` reads the id as a TV show (/tv/{id}): TMDB keeps movie and TV ids apart.
+export async function fetchTmdbDetails(tmdbId: number, series = false): Promise<TmdbDetails | null> {
   const apiKey = process.env.TMDB_API_KEY
   if (!apiKey) return null
 
   try {
-    const url = new URL(`https://api.themoviedb.org/3/movie/${tmdbId}`)
+    const url = new URL(`https://api.themoviedb.org/3/${series ? 'tv' : 'movie'}/${tmdbId}`)
     url.searchParams.set('api_key', apiKey)
     url.searchParams.set('language', 'es-AR')
     url.searchParams.set('append_to_response', 'credits,translations')
@@ -123,7 +144,9 @@ export async function fetchTmdbDetails(tmdbId: number): Promise<TmdbDetails | nu
     if (!res.ok) return null
 
     const data = (await res.json()) as TmdbMovieDetails
-    const crewDirectors = (data.credits?.crew ?? []).filter((c) => c.job === 'Director' && c.name)
+    // A show's crew is per season; its creators are the closest thing to a director.
+    const creators = series ? (data.created_by ?? []).filter((c) => c.name) : []
+    const crewDirectors = creators.length ? creators : (data.credits?.crew ?? []).filter((c) => c.job === 'Director' && c.name)
     const directors = [...new Set(await Promise.all(crewDirectors.map((c) => latinName(c.name as string, c.id, apiKey))))]
     const directorTransliterated = crewDirectors.some((c) => !isLatin(c.name as string))
 
@@ -135,18 +158,18 @@ export async function fetchTmdbDetails(tmdbId: number): Promise<TmdbDetails | nu
     const spanishOverview = pickSpanish(translations, 'overview')
 
     return {
-      title: spanishTitle?.value ?? data.title ?? null,
-      originalTitle: data.original_title ?? null,
+      title: spanishTitle?.value ?? data.title ?? data.name ?? null,
+      originalTitle: data.original_title ?? data.original_name ?? null,
       synopsis: spanishOverview?.value ?? null,
       posterUrl: posterUrl(data.poster_path),
       voteAverage: data.vote_average ? String(data.vote_average) : null,
       director: directors.length > 0 ? directors.join(', ') : null,
       directorTransliterated,
-      runtime: data.runtime || null, // TMDB uses 0 for "unknown"
+      runtime: series ? tvRuntime(data) : data.runtime || null, // TMDB uses 0 for "unknown"
       country: data.origin_country?.[0] ?? null,
       countries: [...new Set([...(data.origin_country ?? []), ...(data.production_countries ?? []).map((c) => c.iso_3166_1 ?? '')].filter(Boolean))],
       originalLanguage: data.original_language || null,
-      releaseDate: data.release_date || null,
+      releaseDate: data.release_date || data.first_air_date || null,
       genres: (data.genres ?? []).map((g) => g.name).filter(Boolean),
       spanish: {
         title: spanishTitle?.locale ?? (isSpanishOriginal ? 'original' : null),
@@ -158,26 +181,28 @@ export async function fetchTmdbDetails(tmdbId: number): Promise<TmdbDetails | nu
   }
 }
 
-/** Title search for the admin "Buscar en TMDB" picker. */
-export async function searchTmdb(query: string, year?: number): Promise<TmdbSearchCandidate[]> {
+/** Title search for the admin "Buscar en TMDB" picker. `series` searches TV shows. */
+export async function searchTmdb(query: string, year?: number, series = false): Promise<TmdbSearchCandidate[]> {
   const apiKey = process.env.TMDB_API_KEY
   if (!apiKey || !query.trim()) return []
 
-  const url = new URL('https://api.themoviedb.org/3/search/movie')
+  const url = new URL(`https://api.themoviedb.org/3/search/${series ? 'tv' : 'movie'}`)
   url.searchParams.set('api_key', apiKey)
   url.searchParams.set('query', query.trim())
   url.searchParams.set('language', 'es-AR')
-  if (year) url.searchParams.set('year', String(year))
+  if (year) url.searchParams.set(series ? 'first_air_date_year' : 'year', String(year))
 
   const res = await fetch(url, { cache: 'no-store' })
   if (!res.ok) throw new Error(`TMDB respondió ${res.status}`)
-  const data = (await res.json()) as { results?: (TmdbSearchResult & { title?: string; release_date?: string })[] }
+  const data = (await res.json()) as {
+    results?: (TmdbSearchResult & { title?: string; release_date?: string; name?: string; original_name?: string; first_air_date?: string })[]
+  }
 
   return (data.results ?? []).slice(0, 8).map((r) => ({
     id: r.id,
-    title: r.title ?? r.original_title ?? '',
-    originalTitle: r.original_title ?? null,
-    year: r.release_date?.slice(0, 4) || null,
+    title: r.title ?? r.name ?? r.original_title ?? r.original_name ?? '',
+    originalTitle: r.original_title ?? r.original_name ?? null,
+    year: (r.release_date || r.first_air_date)?.slice(0, 4) || null,
     posterUrl: posterUrl(r.poster_path),
     overview: r.overview || null,
   }))

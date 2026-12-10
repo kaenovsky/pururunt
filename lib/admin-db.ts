@@ -17,6 +17,7 @@ export interface CreateMovieInput {
   country?: string | null
   isFeatured?: boolean
   isEvent?: boolean
+  isSeries?: boolean
   manualEdit?: boolean
   originalTitle?: string | null
   originalLanguage?: string | null
@@ -49,7 +50,7 @@ export async function updateMovie(id: number, data: Partial<CreateMovieInput>) {
 
 const AUDITED_FIELDS = [
   'title', 'originalTitle', 'posterUrl', 'synopsis', 'rating', 'durationMinutes', 'voteAverage',
-  'tmdbId', 'director', 'country', 'isFeatured', 'isEvent', 'originalLanguage', 'releaseDate', 'genres',
+  'tmdbId', 'director', 'country', 'isFeatured', 'isEvent', 'isSeries', 'originalLanguage', 'releaseDate', 'genres',
 ] as const satisfies readonly (keyof AdminFilm)[]
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
@@ -67,6 +68,7 @@ export function coerceFieldValue(field: string, v: unknown): unknown {
       return v !== '' && Number.isFinite(Number(v)) ? Number(v) : null
     case 'isFeatured':
     case 'isEvent':
+    case 'isSeries':
       return v === true || v === 'true'
     case 'genres':
       return Array.isArray(v) ? v.map(String) : String(v).split(',').map((g) => g.trim()).filter(Boolean)
@@ -117,7 +119,7 @@ export const FILM_ISSUES = {
     where: sql`${movies.tmdbId} is not null and ${movies.tmdbSyncedAt} is null and (
       ${movies.originalLanguage} is null or ${movies.releaseDate} is null or coalesce(cardinality(${movies.genres}), 0) = 0)`,
   },
-  duplicate:      { label: 'TMDB duplicado',      where: sql`${movies.tmdbId} in (select tmdb_id from movies where tmdb_id is not null group by tmdb_id having count(*) > 1)` },
+  duplicate:      { label: 'TMDB duplicado',      where: sql`(${movies.tmdbId}, ${movies.isSeries}) in (select tmdb_id, is_series from movies where tmdb_id is not null group by tmdb_id, is_series having count(*) > 1)` },
   dirty_title:    { label: 'Título sucio',        where: sql`${movies.title} ~ ${DIRTY_TITLE_RE}` },
   no_synopsis:    { label: 'Sin sinopsis',        where: sql`coalesce(${movies.synopsis}, '') = ''` },
   // Events (festivals, cycles) have no director or duration of their own.
@@ -148,6 +150,7 @@ export interface AdminFilmRow {
   tmdbId: number | null
   isFeatured: boolean | null
   isEvent: boolean
+  isSeries: boolean
   releaseDate: string | null
   screenings: number
   lastScreening: string | null
@@ -208,6 +211,7 @@ export async function getAdminFilms(opts: {
         tmdbId: f.tmdbId,
         isFeatured: f.isFeatured,
         isEvent: f.isEvent,
+        isSeries: f.isSeries,
         releaseDate: f.releaseDate,
         screenings: Number(r.screenings),
         lastScreening: r.lastScreening,
@@ -288,9 +292,33 @@ export interface CreateScreeningInput {
   projectionFormat?: string | null
 }
 
-export async function createScreening(data: CreateScreeningInput) {
-  const result = await db.insert(screenings).values(data).returning()
-  return result[0]
+export interface ScreeningBatchResult {
+  created: { date: string; time: string }[]
+  /** This film already had a screening in that room at that time */
+  existing: { date: string; time: string }[]
+}
+
+/** Creates one screening per date × time in one room; slots the film already has are left alone. */
+export async function createScreeningsBatch(input: {
+  movieId: number
+  roomId: number
+  dates: string[]
+  times: string[]
+  projectionFormat: string | null
+}): Promise<ScreeningBatchResult> {
+  const result: ScreeningBatchResult = { created: [], existing: [] }
+  await db.transaction(async (tx) => {
+    for (const date of input.dates) {
+      for (const time of input.times) {
+        const inserted = await tx.insert(screenings)
+          .values({ movieId: input.movieId, roomId: input.roomId, date, time: `${time}:00`, projectionFormat: input.projectionFormat })
+          .onConflictDoNothing()
+          .returning({ id: screenings.id })
+        result[inserted.length ? 'created' : 'existing'].push({ date, time })
+      }
+    }
+  })
+  return result
 }
 
 export async function updateScreening(id: number, data: Partial<CreateScreeningInput>) {
@@ -314,12 +342,26 @@ export async function reassignScreeningsMovie(cinemaId: number, fromMovieId: num
   const roomIds = cinemaRooms.map((r) => r.id)
   if (roomIds.length === 0) return 0
 
-  const result = await db.update(screenings)
-    .set({ movieId: toMovieId })
-    .where(and(eq(screenings.movieId, fromMovieId), inArray(screenings.roomId, roomIds)))
-    .returning({ id: screenings.id })
+  return db.transaction(async (tx) => {
+    await dropScreeningsTakenBy(tx, fromMovieId, toMovieId, roomIds)
+    const result = await tx.update(screenings)
+      .set({ movieId: toMovieId })
+      .where(and(eq(screenings.movieId, fromMovieId), inArray(screenings.roomId, roomIds)))
+      .returning({ id: screenings.id })
+    return result.length
+  })
+}
 
-  return result.length
+/**
+ * Before moving `fromMovieId`'s screenings to `toMovieId`: deletes the ones `toMovieId`
+ * already has at the same room and time (a screening is unique per room + time + film).
+ */
+export async function dropScreeningsTakenBy(exec: DbExecutor, fromMovieId: number, toMovieId: number, roomIds?: number[]) {
+  await exec.execute(sql`
+    delete from screenings s using screenings t
+    where s.movie_id = ${fromMovieId} and t.movie_id = ${toMovieId}
+      and t.room_id = s.room_id and t.date = s.date and t.time = s.time
+      ${roomIds ? sql`and s.room_id in (${sql.join(roomIds.map((id) => sql`${id}`), sql`, `)})` : sql``}`)
 }
 
 /** A film's screenings summarized per cinema (all time), most recent first. */

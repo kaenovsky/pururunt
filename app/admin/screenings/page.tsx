@@ -54,7 +54,7 @@ export default async function AdminScreeningsPage({ searchParams }: { searchPara
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-neutral-900">Screenings</h1>
         <Link
-          href="/admin/screenings/new"
+          href={movieId ? `/admin/screenings/new?film=${movieId}` : '/admin/screenings/new'}
           className="inline-flex items-center gap-2 bg-neutral-900 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-neutral-700 transition-colors"
         >
           <Plus size={16} /> Add screening

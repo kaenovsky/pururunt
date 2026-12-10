@@ -105,7 +105,7 @@ export default function AddToCalendarModal({ screening, isOpen, onClose }: AddTo
                 <div className="p-4 border-t border-gray-100 mt-2 space-y-2">
                      <p className="text-sm font-semibold text-neutral-600 mb-1">Compartir y referencias</p>
 
-                    <LetterboxdLink title={screening.title} tmdbId={screening.tmdb_id} isEvent={screening.is_event} />
+                    <LetterboxdLink title={screening.title} tmdbId={screening.tmdb_id} isEvent={screening.is_event} isSeries={screening.is_series} />
 
                     <button 
                         onClick={handleCopy} 

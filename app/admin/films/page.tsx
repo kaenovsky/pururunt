@@ -132,6 +132,7 @@ export default async function AdminFilmsPage({ searchParams }: { searchParams: P
                       {film.title}
                     </Link>
                     {film.isEvent && <span className="ml-1.5 text-[10px] uppercase tracking-wide font-bold text-violet-700 bg-violet-50 rounded px-1 py-0.5 align-middle">Evento</span>}
+                    {film.isSeries && <span className="ml-1.5 text-[10px] uppercase tracking-wide font-bold text-sky-700 bg-sky-50 rounded px-1 py-0.5 align-middle">Serie</span>}
                     {film.isFeatured && <Star size={12} className="inline ml-1.5 -mt-0.5 text-amber-500 fill-amber-500" aria-label="Destacada" />}
                     <p className="text-xs text-neutral-500 mt-0.5">
                       {[

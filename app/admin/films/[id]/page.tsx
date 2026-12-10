@@ -8,7 +8,7 @@ import { updateFilmAction } from '../actions'
 const FIELD_LABELS: Record<string, string> = {
   title: 'Título', originalTitle: 'Título original', posterUrl: 'Póster', synopsis: 'Sinopsis',
   rating: 'Calificación', durationMinutes: 'Duración', voteAverage: 'Puntaje', tmdbId: 'TMDB ID',
-  director: 'Director', country: 'País', isFeatured: 'Destacada', isEvent: 'Evento', originalLanguage: 'Idioma',
+  director: 'Director', country: 'País', isFeatured: 'Destacada', isEvent: 'Evento', isSeries: 'Serie', originalLanguage: 'Idioma',
   releaseDate: 'Estreno', genres: 'Géneros',
 }
 const SOURCE_LABELS: Record<string, string> = { manual: 'manual', tmdb_run: 'corrida TMDB', merge: 'fusión', revert: 'deshacer' }

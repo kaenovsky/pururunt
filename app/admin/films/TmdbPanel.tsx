@@ -6,12 +6,15 @@ import { lookupTmdbAction, type TmdbLookup } from '../scrapers/actions'
 import { searchTmdbAction } from './actions'
 import type { TmdbSearchCandidate } from '@/lib/scraper/tmdb'
 import { COMPARE_FIELDS, classify, cleanTitle, type RowStatus } from '@/lib/enrichment/compare'
+import { tmdbUrl } from '@/lib/tmdb-url'
 
 interface TmdbPanelProps {
   filmId?: number
   initialTmdbId: number | null
   /** Current film title, used to prefill the search box */
   title: string
+  /** The film is a TV show: the id, search and link use TMDB TV */
+  series: boolean
   getField: (name: string) => string
   setField: (name: string, value: string) => void
 }
@@ -26,13 +29,13 @@ interface DiffRow {
   image?: boolean
 }
 
-export default function TmdbPanel({ filmId, initialTmdbId, title, getField, setField }: TmdbPanelProps) {
+export default function TmdbPanel({ filmId, initialTmdbId, title, series, getField, setField }: TmdbPanelProps) {
   const [tmdbIdText, setTmdbIdText] = useState(initialTmdbId != null ? String(initialTmdbId) : '')
   const cleaned = cleanTitle(title)
   const [query, setQuery] = useState(cleaned.query)
   const [year, setYear] = useState(cleaned.year ?? '')
   const [candidates, setCandidates] = useState<TmdbSearchCandidate[] | null>(null)
-  const [lookup, setLookup] = useState<(TmdbLookup & { id: number }) | null>(null)
+  const [lookup, setLookup] = useState<(TmdbLookup & { id: number; series: boolean }) | null>(null)
   const [rows, setRows] = useState<DiffRow[]>([])
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState<'search' | 'compare' | null>(null)
@@ -48,7 +51,7 @@ export default function TmdbPanel({ filmId, initialTmdbId, title, getField, setF
     setBusy('search')
     setError(null)
     try {
-      const res = await searchTmdbAction(query, year ? Number(year) : undefined)
+      const res = await searchTmdbAction(query, year ? Number(year) : undefined, series)
       setCandidates(res)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error buscando en TMDB')
@@ -63,12 +66,12 @@ export default function TmdbPanel({ filmId, initialTmdbId, title, getField, setF
     setApplied(null)
     setSynced(false)
     try {
-      const result = await lookupTmdbAction(id, filmId)
-      setLookup({ ...result, id })
+      const result = await lookupTmdbAction(id, filmId, series)
+      setLookup({ ...result, id, series })
       const d = result.details
       if (!d) {
         setRows([])
-        setError(`No se encontró la película ${id} en TMDB`)
+        setError(series ? `No se encontró la serie ${id} en TMDB (TV)` : `No se encontró la película ${id} en TMDB`)
         return
       }
       const next: DiffRow[] = COMPARE_FIELDS.map((f) => {
@@ -111,7 +114,7 @@ export default function TmdbPanel({ filmId, initialTmdbId, title, getField, setF
   }
 
   const actionable = rows.filter((r) => r.status === 'fill' || r.status === 'conflict')
-  const lookupIsCurrent = lookup != null && String(lookup.id) === tmdbIdText.trim()
+  const lookupIsCurrent = lookup != null && String(lookup.id) === tmdbIdText.trim() && lookup.series === series
 
   return (
     <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4 space-y-4">
@@ -119,7 +122,7 @@ export default function TmdbPanel({ filmId, initialTmdbId, title, getField, setF
 
       {/* ID + compare */}
       <div>
-        <label className="form-label" htmlFor="tmdbId">TMDB ID</label>
+        <label className="form-label" htmlFor="tmdbId">TMDB ID{series && <span className="font-normal text-neutral-500"> (serie: id de TMDB TV)</span>}</label>
         <div className="flex flex-wrap items-center gap-2">
           <div className="w-36">
             <input id="tmdbId" name="tmdbId" type="number" value={tmdbIdText}
@@ -130,7 +133,7 @@ export default function TmdbPanel({ filmId, initialTmdbId, title, getField, setF
             {busy === 'compare' ? 'Comparando…' : 'Comparar con TMDB'}
           </button>
           {validId && (
-            <a href={`https://www.themoviedb.org/movie/${tmdbIdText.trim()}`} target="_blank" rel="noopener noreferrer"
+            <a href={tmdbUrl(tmdbIdText.trim(), series)} target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900">
               Ver en TMDB <ExternalLink size={13} />
             </a>
@@ -140,7 +143,7 @@ export default function TmdbPanel({ filmId, initialTmdbId, title, getField, setF
 
       {/* Title search */}
       <div>
-        <label className="form-label" htmlFor="tmdbQuery">Buscar en TMDB por título</label>
+        <label className="form-label" htmlFor="tmdbQuery">Buscar en TMDB por título{series ? ' (series)' : ''}</label>
         <div className="flex gap-2">
           <input id="tmdbQuery" value={query} onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); search() } }}

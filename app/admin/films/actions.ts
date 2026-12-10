@@ -32,6 +32,7 @@ function filmFromForm(fd: FormData): CreateMovieInput {
     genres:           genres.length ? genres : null,
     isFeatured:       fd.get('isFeatured') === 'on',
     isEvent:          fd.get('isEvent') === 'on',
+    isSeries:         fd.get('isSeries') === 'on',
     manualEdit:       true,
     // Set when "Comparar con TMDB" was applied in the form.
     ...(fd.get('tmdbSynced') === '1' ? { tmdbSyncedAt: new Date() } : {}),
@@ -70,9 +71,9 @@ export async function deleteFilmAction(id: number) {
 
 // --- Form helpers (called from the client) ---
 
-export async function searchTmdbAction(query: string, year?: number): Promise<TmdbSearchCandidate[]> {
+export async function searchTmdbAction(query: string, year?: number, series = false): Promise<TmdbSearchCandidate[]> {
   await requireAuth()
-  return searchTmdb(query, year)
+  return searchTmdb(query, year, series)
 }
 
 type PosterResult = { url: string } | { error: string }

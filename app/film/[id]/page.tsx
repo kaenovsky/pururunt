@@ -103,6 +103,9 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
                 {movie.is_event && (
                   <span className="text-xs uppercase tracking-widest font-bold text-violet-700 bg-violet-50 rounded px-2 py-1">Evento</span>
                 )}
+                {movie.is_series && (
+                  <span className="text-xs uppercase tracking-widest font-bold text-sky-700 bg-sky-50 rounded px-2 py-1">Serie</span>
+                )}
                 {!movie.is_event && movie.director && (
                 <span className="flex items-center gap-1">
                     <span className="text-neutral-400 font-normal">Dir.</span> 

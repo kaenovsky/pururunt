@@ -38,9 +38,13 @@ export interface ImportPlanScreening {
   roomNumber: string
   roomId: number
   format: string | null
-  status: 'new' | 'unchanged' | 'movie_changed'
+  status: 'new' | 'unchanged'
   existingScreeningId: number | null
-  previousMovieTitle: string | null
+  /**
+   * Other films' screenings already in this room at this time. If the movie turns out
+   * to be one of them (a duplicate merged at commit), that screening is kept as is.
+   */
+  slotScreenings: { id: number; movieId: number }[]
 }
 
 export interface ImportPlanOrphan {
@@ -74,6 +78,8 @@ export interface MovieOverride {
   tmdbId?: string
   voteAverage?: string
   isFeatured?: boolean
+  /** The TMDB ID is a TMDB TV id */
+  isSeries?: boolean
 }
 
 export interface ImportDecisions {
@@ -86,7 +92,6 @@ export interface ImportResult {
   moviesCreated: number
   moviesUpdated: number
   screeningsCreated: number
-  screeningsReassigned: number
   screeningsDeleted: number
 }
 
@@ -145,18 +150,22 @@ export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMo
   const roomByNumber = new Map(rooms.map((r) => [r.number, r]))
   const unresolvedRooms = new Set<string>()
 
-  const existingByKey = new Map<string, { id: number; movieTitle: string; roomNumber: string; date: string; time: string }>()
+  // Sources that never say the room (room null) go to the cinema's "General" room, or to
+  // its only room. Films can overlap in a room: a screening is room + time + film.
+  const roomFor = (number: string | null) =>
+    number != null ? roomByNumber.get(number) : roomByNumber.get('General') ?? (rooms.length === 1 ? rooms[0] : undefined)
+
+  type Existing = { id: number; movieId: number; movieTitle: string; roomNumber: string; date: string; time: string }
+  const existingBySlot = new Map<string, Existing[]>()
   for (const s of existingScreenings) {
     if (s.room_id == null) continue
-    existingByKey.set(`${s.room_id}|${s.date}|${s.time}`, {
-      id: s.id,
-      movieTitle: s.title,
-      roomNumber: s.room ?? '',
-      date: s.date,
-      time: s.time,
-    })
+    const slot = `${s.room_id}|${s.date}|${s.time}`
+    existingBySlot.set(slot, [...(existingBySlot.get(slot) ?? []), {
+      id: s.id, movieId: s.movie_id, movieTitle: s.title, roomNumber: s.room ?? '', date: s.date, time: s.time,
+    }])
   }
-  const usedKeys = new Set<string>()
+  const keptIds = new Set<number>()
+  const plannedKeys = new Set<string>()
 
   const planMovies: ImportPlanMovie[] = []
   const planScreenings: ImportPlanScreening[] = []
@@ -175,7 +184,8 @@ export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMo
     // tmdbId is the most reliable signal we have — it's free (already fetched for
     // enrichment) and TMDB already resolves formatting differences like commas/word order
     // that trip up plain string comparison, as long as the movie is actually listed there.
-    const tmdbMatch = enriched.tmdbId != null ? allMovies.find((m) => m.tmdb_id === enriched.tmdbId) : undefined
+    // searchAndEnrich only searches movies, so a series' TV id can't match it.
+    const tmdbMatch = enriched.tmdbId != null ? allMovies.find((m) => m.tmdb_id === enriched.tmdbId && !m.is_series) : undefined
     const exact = tmdbMatch ?? allMovies.find((m) => normalize(m.title) === key)
 
     let status: ImportPlanMovie['status'] = 'new'
@@ -251,44 +261,33 @@ export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMo
     }
 
     for (const sc of scraped.screenings) {
-      const room = roomByNumber.get(sc.room)
+      const room = roomFor(sc.room)
       if (!room) {
-        unresolvedRooms.add(sc.room)
+        unresolvedRooms.add(sc.room ?? 'General')
         continue
       }
 
       const time = sc.time.length === 5 ? `${sc.time}:00` : sc.time
       const timeHHMM = sc.time.slice(0, 5)
-      const dbKey = `${room.id}|${sc.date}|${timeHHMM}`
-      const existing = existingByKey.get(dbKey)
+      const slot = `${room.id}|${sc.date}|${timeHHMM}`
+      // Listed twice by the source: one screening is enough.
+      if (plannedKeys.has(`${slot}|${key}`)) continue
+      plannedKeys.add(`${slot}|${key}`)
 
-      if (existing) {
-        usedKeys.add(dbKey)
-        const sameMovie = normalize(existing.movieTitle) === key
-        planScreenings.push({
-          movieKey: key,
-          date: sc.date,
-          time,
-          roomNumber: sc.room,
-          roomId: room.id,
-          format: sc.format ?? null,
-          status: sameMovie ? 'unchanged' : 'movie_changed',
-          existingScreeningId: existing.id,
-          previousMovieTitle: sameMovie ? null : existing.movieTitle,
-        })
-      } else {
-        planScreenings.push({
-          movieKey: key,
-          date: sc.date,
-          time,
-          roomNumber: sc.room,
-          roomId: room.id,
-          format: sc.format ?? null,
-          status: 'new',
-          existingScreeningId: null,
-          previousMovieTitle: null,
-        })
-      }
+      const atSlot = existingBySlot.get(slot) ?? []
+      const same = atSlot.find((e) => (matchedMovieId != null ? e.movieId === matchedMovieId : normalize(e.movieTitle) === key))
+      if (same) keptIds.add(same.id)
+      planScreenings.push({
+        movieKey: key,
+        date: sc.date,
+        time,
+        roomNumber: room.number ?? '',
+        roomId: room.id,
+        format: sc.format ?? null,
+        status: same ? 'unchanged' : 'new',
+        existingScreeningId: same?.id ?? null,
+        slotScreenings: same ? [] : atSlot.map((e) => ({ id: e.id, movieId: e.movieId })),
+      })
     }
   }
 
@@ -319,15 +318,9 @@ export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMo
   }
 
   const orphanScreenings: ImportPlanOrphan[] = []
-  for (const [key, s] of existingByKey) {
-    if (!usedKeys.has(key)) {
-      orphanScreenings.push({
-        screeningId: s.id,
-        movieTitle: s.movieTitle,
-        date: s.date,
-        time: s.time,
-        roomNumber: s.roomNumber,
-      })
+  for (const s of [...existingBySlot.values()].flat()) {
+    if (!keptIds.has(s.id)) {
+      orphanScreenings.push({ screeningId: s.id, movieTitle: s.movieTitle, date: s.date, time: s.time, roomNumber: s.roomNumber })
     }
   }
 
@@ -343,7 +336,7 @@ export async function buildImportPlan(cinemaId: number, scrapedMovies: ScrapedMo
 
 export async function commitImportPlan(plan: ImportPlan, decisions: ImportDecisions): Promise<ImportResult> {
   const result: ImportResult = {
-    moviesCreated: 0, moviesUpdated: 0, screeningsCreated: 0, screeningsReassigned: 0, screeningsDeleted: 0,
+    moviesCreated: 0, moviesUpdated: 0, screeningsCreated: 0, screeningsDeleted: 0,
   }
 
   await db.transaction(async (tx) => {
@@ -362,6 +355,7 @@ export async function commitImportPlan(plan: ImportPlan, decisions: ImportDecisi
       const tmdbId = override?.tmdbId !== undefined ? parseInt(override.tmdbId, 10) || null : m.tmdbId
       const voteAverage = override?.voteAverage !== undefined ? override.voteAverage.trim() || null : m.voteAverage
       const isFeatured = override?.isFeatured ?? false
+      const isSeries = override?.isSeries ?? false
 
       if (m.status === 'existing') {
         movieIdByKey.set(m.key, m.matchedMovieId!)
@@ -407,36 +401,41 @@ export async function commitImportPlan(plan: ImportPlan, decisions: ImportDecisi
         director,
         country,
         isFeatured,
+        isSeries,
         manualEdit: false,
       }).returning({ id: movies.id })
       movieIdByKey.set(m.key, created.id)
       result.moviesCreated++
     }
 
+    // Screenings that turned out to be this import's own (a merged duplicate already
+    // there): kept, never deleted as orphans.
+    const kept = new Set<number>()
     for (const sc of plan.screenings) {
       const movieId = movieIdByKey.get(sc.movieKey)
       if (!movieId) continue
 
+      const same = sc.slotScreenings.find((e) => e.movieId === movieId)
+      if (same) {
+        kept.add(same.id)
+        continue
+      }
       if (sc.status === 'new') {
-        await tx.insert(screenings).values({
+        const inserted = await tx.insert(screenings).values({
           movieId,
           roomId: sc.roomId,
           date: sc.date,
           time: sc.time,
           projectionFormat: sc.format,
-        }).onConflictDoNothing()
-        result.screeningsCreated++
-      } else if (sc.status === 'movie_changed' && sc.existingScreeningId) {
-        await tx.update(screenings)
-          .set({ movieId, updatedAt: new Date() })
-          .where(eq(screenings.id, sc.existingScreeningId))
-        result.screeningsReassigned++
+        }).onConflictDoNothing().returning({ id: screenings.id })
+        result.screeningsCreated += inserted.length
       }
     }
 
-    if (decisions.deleteOrphanIds.length > 0) {
-      await tx.delete(screenings).where(inArray(screenings.id, decisions.deleteOrphanIds))
-      result.screeningsDeleted = decisions.deleteOrphanIds.length
+    const toDelete = decisions.deleteOrphanIds.filter((id) => !kept.has(id))
+    if (toDelete.length > 0) {
+      await tx.delete(screenings).where(inArray(screenings.id, toDelete))
+      result.screeningsDeleted = toDelete.length
     }
   })
 

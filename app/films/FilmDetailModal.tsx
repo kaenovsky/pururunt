@@ -73,7 +73,7 @@ export default function FilmDetailModal({ film, isOpen, onClose }: FilmDetailMod
             )}
 
             <div className="p-4 border-t border-neutral-100 space-y-2">
-              <LetterboxdLink title={film.title} tmdbId={film.tmdb_id} isEvent={film.is_event} />
+              <LetterboxdLink title={film.title} tmdbId={film.tmdb_id} isEvent={film.is_event} isSeries={film.is_series} />
 
               <Link href={`/film/${film.id}`} className="btn-action-minimal">
                 <Calendar size={20} className="text-neutral-600" />
