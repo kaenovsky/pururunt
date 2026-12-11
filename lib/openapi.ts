@@ -6,6 +6,7 @@ const screeningSchema = {
     id:           { type: 'integer',              description: 'Screening ID' },
     movie_id:     { type: 'integer',              description: 'Movie ID' },
     title:        { type: 'string',               description: 'Movie title' },
+    original_title: { type: 'string', nullable: true, description: 'Original title' },
     poster:       { type: 'string',  nullable: true, description: 'Poster image URL (TMDB)' },
     overview:     { type: 'string',  nullable: true, description: 'Movie synopsis' },
     rating:       { type: 'string',  nullable: true, description: 'Age rating (e.g. ATP, +13)' },
@@ -30,6 +31,7 @@ const movieSchema = {
   properties: {
     id:           { type: 'integer',              description: 'Movie ID' },
     title:        { type: 'string',               description: 'Movie title' },
+    original_title: { type: 'string', nullable: true, description: 'Original title' },
     poster:       { type: 'string',  nullable: true, description: 'Poster image URL (TMDB)' },
     overview:     { type: 'string',  nullable: true, description: 'Movie synopsis' },
     rating:       { type: 'string',  nullable: true, description: 'Age rating' },

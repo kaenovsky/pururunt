@@ -25,6 +25,7 @@ export default async function DirectorsPage() {
     showing: d.showing,
     posters: d.films.slice(0, 3).map((f) => ({ title: f.title, poster: f.poster })),
     years: [...new Set(d.films.map((f) => f.year).filter((y): y is number => !!y))].sort(),
+    titles: d.films.flatMap((f) => [f.title, f.original_title ?? '']).join(' '),
   }))
 
   return (

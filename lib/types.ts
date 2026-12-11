@@ -2,6 +2,7 @@ export interface Screening {
   id: number;
   movie_id: number;
   title: string;
+  original_title: string | null;
   poster: string | null;
   overview: string | null;
   rating: string | null;
@@ -26,6 +27,7 @@ export interface Screening {
 export interface Movie {
   id: number;
   title: string;
+  original_title: string | null;
   poster: string | null;
   overview: string | null;
   rating: string | null;

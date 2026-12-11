@@ -21,6 +21,7 @@ const screeningColumns = {
   id: screenings.id,
   movie_id: movies.id,
   title: movies.title,
+  original_title: movies.originalTitle,
   poster: movies.posterUrl,
   overview: movies.synopsis,
   rating: movies.rating,
@@ -43,6 +44,7 @@ const screeningColumns = {
 const movieColumns = {
   id: movies.id,
   title: movies.title,
+  original_title: movies.originalTitle,
   poster: movies.posterUrl,
   overview: movies.synopsis,
   rating: movies.rating,

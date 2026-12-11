@@ -106,7 +106,7 @@ export default function HomeClient({ initialScreenings, facts, archive }: HomeCl
 
   const searching = pickedId !== null || normalizeSearch(query).length >= MIN_QUERY
   const matchesFilm = (s: Screening) =>
-    pickedId !== null ? s.movie_id === pickedId : !searching || matchesSearch(query, s.title, s.director)
+    pickedId !== null ? s.movie_id === pickedId : !searching || matchesSearch(query, s.title, s.original_title, s.director)
   const matchesCinema = (s: Screening) => selectedCinema === 'all' || s.cinema === selectedCinema
 
   const filteredScreenings = useMemo(
@@ -156,7 +156,7 @@ export default function HomeClient({ initialScreenings, facts, archive }: HomeCl
     if (normalizeSearch(query).length < MIN_QUERY) return []
     const byFilm = new Map<number, { first: Screening; count: number }>()
     for (const s of upcomingScreenings) {
-      if (!matchesCinema(s) || !matchesSearch(query, s.title, s.director)) continue
+      if (!matchesCinema(s) || !matchesSearch(query, s.title, s.original_title, s.director)) continue
       const f = byFilm.get(s.movie_id)
       if (!f) byFilm.set(s.movie_id, { first: s, count: 1 })
       else {
@@ -172,6 +172,8 @@ export default function HomeClient({ initialScreenings, facts, archive }: HomeCl
         title: first.title,
         poster: first.poster,
         subtitle: [
+          // The original title helps when it's the one people know ("Love Actually").
+          first.original_title && normalizeSearch(first.original_title) !== normalizeSearch(first.title) ? first.original_title : null,
           first.director,
           `próxima: ${formatNext(first.date, first.time, todayStr)}`,
           `${count} ${count === 1 ? 'función' : 'funciones'}`,

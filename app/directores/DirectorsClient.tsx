@@ -13,6 +13,8 @@ export interface DirectorSummary {
   showing: number
   posters: { title: string; poster: string | null }[]
   years: number[]
+  /** Their films' titles and original titles, so searching a film finds its director */
+  titles: string
 }
 
 /** Directors with at least this many films get a card with their posters. */
@@ -20,7 +22,7 @@ const RECURRING = 2
 
 export default function DirectorsClient({ directors }: { directors: DirectorSummary[] }) {
   const [query, setQuery] = useState('')
-  const shown = useMemo(() => directors.filter((d) => matchesSearch(query, d.name)), [directors, query])
+  const shown = useMemo(() => directors.filter((d) => matchesSearch(query, d.name) || matchesSearch(query, d.titles)), [directors, query])
   const recurring = shown.filter((d) => d.count >= RECURRING)
   const rest = shown.filter((d) => d.count < RECURRING).sort((a, b) => a.name.localeCompare(b.name, 'es'))
 
@@ -36,7 +38,7 @@ export default function DirectorsClient({ directors }: { directors: DirectorSumm
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
-      <FilmSearch value={query} onChange={setQuery} placeholder="Buscar director" label="Buscar directores" className="mb-10 max-w-md" />
+      <FilmSearch value={query} onChange={setQuery} placeholder="Buscar director o película" label="Buscar directores" className="mb-10 max-w-md" />
 
       {shown.length === 0 && <p className="text-sm text-neutral-500">Nadie con ese nombre.</p>}
 
