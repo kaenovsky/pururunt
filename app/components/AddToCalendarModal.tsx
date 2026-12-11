@@ -1,8 +1,8 @@
 'use client'
-import { useState } from 'react'
 import { getCalendarUrlsFromScreening, formatDayInSpanish } from '@/lib/calendar-url'
 import LetterboxdLink from './LetterboxdLink'
-import { Calendar, Mail, Link as LinkIcon, Download, Check, ExternalLink, Clock, Film } from 'lucide-react'
+import ShareButton from './ShareButton'
+import { Calendar, Mail, Download, ExternalLink, Clock, Film } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { Screening } from '@/lib/types'
 
@@ -13,18 +13,11 @@ interface AddToCalendarModalProps {
 }
 
 export default function AddToCalendarModal({ screening, isOpen, onClose }: AddToCalendarModalProps) {
-    const [copied, setCopied] = useState(false);
-    
     const urls = getCalendarUrlsFromScreening(screening);
 
     if (!isOpen) return null;
 
-    const handleCopy = () => {
-        navigator.clipboard.writeText(urls.share).then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-        });
-    };
+    const shareText = `¿Vamos? ${screening.title} · ${formatDayInSpanish(screening.date)}, ${screening.time.slice(0, 5)} hs · ${screening.cinema}`;
     
     return (
         <AnimatePresence>
@@ -67,6 +60,10 @@ export default function AddToCalendarModal({ screening, isOpen, onClose }: AddTo
                         </div>
                     </div>
 
+                <div className="px-4 pt-4">
+                    <ShareButton variant="button" title={screening.title} text={shareText} path={`/screening/${screening.id}`} />
+                </div>
+
                 <div className="p-4 space-y-2">
                     <p className="text-sm font-semibold text-neutral-600 mb-1">Guardar en mi agenda</p>
 
@@ -102,25 +99,11 @@ export default function AddToCalendarModal({ screening, isOpen, onClose }: AddTo
                     </a>
                 </div>
                 
-                <div className="p-4 border-t border-gray-100 mt-2 space-y-2">
-                     <p className="text-sm font-semibold text-neutral-600 mb-1">Compartir y referencias</p>
-
-                    <LetterboxdLink title={screening.title} tmdbId={screening.tmdb_id} isEvent={screening.is_event} isSeries={screening.is_series} />
-
-                    <button 
-                        onClick={handleCopy} 
-                        className={`btn-action-minimal`}
-                    >
-
-                        {copied 
-                            ? <Check size={20} className="text-green-500" /> 
-                            : <LinkIcon size={20} />
-                        }
-                        <span className="truncate">
-                            {copied ? 'Copiado' : 'Copiar link para compartir'}
-                        </span>
-                    </button>
-                </div>
+                {!screening.is_event && !screening.is_series && (
+                    <div className="p-4 border-t border-gray-100">
+                        <LetterboxdLink title={screening.title} tmdbId={screening.tmdb_id} />
+                    </div>
+                )}
 
                 </motion.div>
             </motion.div>

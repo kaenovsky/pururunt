@@ -6,7 +6,7 @@ import { siteSettings } from '@/lib/schema'
 import { eq, inArray } from 'drizzle-orm'
 
 export const SETTINGS = {
-  wrap_banner: { label: 'Banner del wrap en la home', default: true },
+  wrap_banner: { label: 'Banner del wrap', default: true },
 } as const
 export type SettingKey = keyof typeof SETTINGS
 

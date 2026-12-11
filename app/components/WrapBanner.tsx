@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-/** Slim announcement bar for the yearly wrap, above the navbar on the home page. */
+/** Slim announcement bar for the yearly wrap, above the navbar on every public page. */
 export default function WrapBanner() {
   return (
     <div className="relative overflow-hidden bg-zinc-950 text-white border-b border-white/10">

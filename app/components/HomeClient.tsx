@@ -4,14 +4,18 @@ import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import FilterBar from './FilterBar'
 import DaySection from './DaySection'
+import DayTabs from './DayTabs'
+import HeroSlider, { type HeroFilm } from './HeroSlider'
+import { filmBadges, type FilmBadge } from '@/lib/film-badges'
 import type { SearchOption } from './FilmSearch'
-import type { Screening } from '@/lib/types'
+import type { Screening, FilmFacts } from '@/lib/types'
 import { isScreeningPast, argentinaTodayStr } from '@/lib/screening-time'
 import { groupScreeningsByMovieAndDay, type MovieDayGroup } from '@/lib/group-screenings'
 import { matchesSearch, normalizeSearch } from '@/lib/search'
 
 interface HomeClientProps {
   initialScreenings: Screening[];
+  facts: Record<number, FilmFacts>;
 }
 
 interface GroupedMovies {
@@ -21,6 +25,15 @@ interface GroupedMovies {
 /** Shorter queries match almost everything: wait for a couple of letters before filtering. */
 const MIN_QUERY = 2
 const MAX_SUGGESTIONS = 8
+
+/** When nothing is featured, the hero shows this many of the week's premieres. */
+const MAX_HERO_PREMIERES = 3
+
+function addDays(date: string, days: number) {
+  const d = new Date(`${date}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
 
 /** "Cine Lorca" → "cine-lorca", for the ?cine= URL param. */
 const slug = (s: string) => normalizeSearch(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -32,7 +45,7 @@ function formatNext(date: string, time: string, today: string) {
   return `${day} ${hhmm}`
 }
 
-export default function HomeClient({ initialScreenings }: HomeClientProps) {
+export default function HomeClient({ initialScreenings, facts }: HomeClientProps) {
 
   const [screenings] = useState<Screening[]>(initialScreenings)
 
@@ -108,6 +121,33 @@ export default function HomeClient({ initialScreenings }: HomeClientProps) {
   }, [searching, selectedCinema, filteredScreenings, upcomingScreenings, query, pickedId])
 
   const todayStr = argentinaTodayStr();
+  const tomorrowStr = addDays(todayStr, 1);
+
+  // Badges and the spotlight look at the whole cartelera, not the current filters.
+  const upcomingByFilm = useMemo(() => {
+    const map = new Map<number, Screening[]>()
+    for (const s of upcomingScreenings) map.set(s.movie_id, [...(map.get(s.movie_id) ?? []), s])
+    return map
+  }, [upcomingScreenings])
+
+  const badgesFor = (movieId: number): FilmBadge[] =>
+    filmBadges(facts[movieId], upcomingByFilm.get(movieId)?.length ?? 0, todayStr)
+
+  // Featured films with screenings left; without any, the week's premieres.
+  const heroFilms: HeroFilm[] = useMemo(() => {
+    const all = [...upcomingByFilm].map(([movieId, list]) => {
+      const first = list[0]
+      const featured = !!facts[movieId]?.featured
+      const badges = filmBadges(facts[movieId], list.length, todayStr)
+      return {
+        movieId, title: first.title, poster: first.poster, overview: first.overview, director: first.director,
+        country: first.country, duration: first.duration, year: facts[movieId]?.year ?? null, showings: list,
+        featured, badges: (featured ? ['featured', ...badges] : badges) as FilmBadge[],
+      }
+    })
+    const featured = all.filter((f) => f.featured)
+    return featured.length > 0 ? featured : all.filter((f) => f.badges.includes('new')).slice(0, MAX_HERO_PREMIERES)
+  }, [upcomingByFilm, facts, todayStr])
 
   // One suggestion per film, soonest next screening first.
   const suggestions: SearchOption[] = useMemo(() => {
@@ -152,6 +192,10 @@ export default function HomeClient({ initialScreenings }: HomeClientProps) {
     return byDateAndMovie
   }, [filteredScreenings])
 
+  const dates = Object.keys(groupedScreenings).sort()
+  const [selectedDay, setSelectedDay] = useState<string | null>(null)
+  const day = selectedDay && dates.includes(selectedDay) ? selectedDay : dates[0]
+
   const formatDate = (dateString: string) => {
     const date = new Date(`${dateString}T12:00:00`)
     return date.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -170,6 +214,8 @@ export default function HomeClient({ initialScreenings }: HomeClientProps) {
   return (
     <div className="min-h-screen bg-white text-neutral-900 font-sans">
 
+      {!searching && <HeroSlider films={heroFilms} today={todayStr} tomorrow={tomorrowStr} />}
+
       <FilterBar
         cinemas={uniqueCinemas}
         selectedCinema={selectedCinema}
@@ -178,10 +224,13 @@ export default function HomeClient({ initialScreenings }: HomeClientProps) {
         onQueryChange={onQueryChange}
         suggestions={pickedId === null ? suggestions : []}
         onSuggestionSelect={onSuggestionSelect}
-      />
+      >
+        {!searching && <DayTabs dates={dates} selected={day} onSelect={setSelectedDay} today={todayStr} tomorrow={tomorrowStr} />}
+      </FilterBar>
 
-      <main className="max-w-7xl mx-auto px-4 mt-8 pb-20">
-        {Object.keys(groupedScreenings).length === 0 ? (
+      <main className="max-w-7xl mx-auto px-4 pb-20">
+        {dates.length === 0 ? (
+          <div className="mt-8">
           <div className="text-center py-20 px-4 border border-dashed border-neutral-200 rounded-lg">
             {!searching ? (
               <p className="text-neutral-400">No hay funciones disponibles.</p>
@@ -201,15 +250,15 @@ export default function HomeClient({ initialScreenings }: HomeClientProps) {
               </p>
             )}
           </div>
+          </div>
         ) : (
-          Object.keys(groupedScreenings).sort().map((date) => (
+          // While searching, every day with results; otherwise the selected day.
+          (searching ? dates : [day]).map((date) => (
             <DaySection
               key={date}
-              date={date}
               formattedDate={formatDate(date)}
               movieGroups={groupedScreenings[date]}
-              isToday={date === todayStr}
-              forceOpen={searching}
+              badgesFor={badgesFor}
             />
           ))
         )}

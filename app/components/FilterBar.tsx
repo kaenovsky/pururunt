@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Filter } from 'lucide-react'
 import FilmSearch, { type SearchOption } from './FilmSearch'
 
@@ -9,9 +10,11 @@ interface FilterBarProps {
   onQueryChange: (query: string) => void
   suggestions: SearchOption[]
   onSuggestionSelect: (option: SearchOption) => void
+  /** Second row inside the sticky bar (the day tabs) */
+  children?: ReactNode
 }
 
-export default function FilterBar({ cinemas, selectedCinema, onCinemaChange, query, onQueryChange, suggestions, onSuggestionSelect }: FilterBarProps) {
+export default function FilterBar({ cinemas, selectedCinema, onCinemaChange, query, onQueryChange, suggestions, onSuggestionSelect, children }: FilterBarProps) {
   return (
     <div className="sticky top-16 z-40 bg-white/95 backdrop-blur-sm border-b border-neutral-100 transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 py-3 flex gap-2 sm:gap-3">
@@ -38,6 +41,7 @@ export default function FilterBar({ cinemas, selectedCinema, onCinemaChange, que
           className="flex-1 min-w-0"
         />
       </div>
+      {children}
     </div>
   )
 }
