@@ -10,6 +10,8 @@ import { formatCountry } from '@/lib/country'
 import { parseId } from '@/lib/api-response'
 import type { Metadata } from 'next'
 import { baseOpenGraph, clip } from '@/lib/site'
+import DirectorLinks from '@/app/components/DirectorLinks'
+import MissedIt from '@/app/components/MissedIt'
 
 export const revalidate = 3600
 
@@ -49,7 +51,9 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
   if (!movie) notFound()
 
   const screenings = allScreenings.filter((s) => !isScreeningPast(s.date, s.time))
-  const past = pastByCinema(allScreenings.filter((s) => isScreeningPast(s.date, s.time)))
+  const pastScreenings = allScreenings.filter((s) => isScreeningPast(s.date, s.time))
+  const past = pastByCinema(pastScreenings)
+  const pastDates = pastScreenings.map((s) => s.date).sort()
 
   const formatDate = (dateString: string) => {
     const date = new Date(`${dateString}T12:00:00`)
@@ -109,7 +113,7 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
                 {!movie.is_event && movie.director && (
                 <span className="flex items-center gap-1">
                     <span className="text-neutral-400 font-normal">Dir.</span> 
-                    <span className="text-black border-b border-neutral-200 pb-0.5">{movie.director}</span>
+                    <span className="text-black border-b border-neutral-200 pb-0.5"><DirectorLinks director={movie.director} /></span>
                 </span>
                 )}
         
@@ -134,13 +138,26 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
               </p>
             )}
 
-            {/* SECCIÓN DE FUNCIONES */}
-            <h3 className="text-sm font-bold uppercase tracking-widest text-neutral-400 mb-6 border-b border-neutral-100 pb-2">
-              Próximas Funciones
-            </h3>
+            {screenings.length > 0 && (
+              <h3 className="text-sm font-bold uppercase tracking-widest text-neutral-400 mb-6 border-b border-neutral-100 pb-2">
+                Próximas funciones
+              </h3>
+            )}
 
             {screenings.length === 0 ? (
-              <p className="text-neutral-500 italic">No hay funciones programadas próximamente.</p>
+              pastDates.length > 0 ? (
+                <MissedIt
+                  title={movie.title}
+                  tmdbId={movie.tmdb_id}
+                  isEvent={movie.is_event}
+                  isSeries={movie.is_series}
+                  cinemas={[...new Set(past.map((c) => c.cinema))].reverse()}
+                  firstDate={pastDates[0]}
+                  lastDate={pastDates[pastDates.length - 1]}
+                />
+              ) : (
+                <p className="text-neutral-500 italic">No hay funciones programadas próximamente.</p>
+              )
             ) : (
               <div className="grid gap-4">
                 {screenings.map((s) => (

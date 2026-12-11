@@ -13,9 +13,14 @@ export default async function Navbar() {
           <Link href="/" className="block group outline-none cursor-pointer">
             <Logo className="text-3xl text-zinc-50 hover:text-orange-200 transition-colors" />
           </Link>
-          <Link href="/films" className="text-sm font-medium text-zinc-300 hover:text-orange-200 transition-colors">
-            Archivo
-          </Link>
+          <div className="flex items-center gap-5">
+            <Link href="/films" className="text-sm font-medium text-zinc-300 hover:text-orange-200 transition-colors">
+              Archivo
+            </Link>
+            <Link href="/directores" className="text-sm font-medium text-zinc-300 hover:text-orange-200 transition-colors">
+              Directores
+            </Link>
+          </div>
         </div>
       </nav>
     </>

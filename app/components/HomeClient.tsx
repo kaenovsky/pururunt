@@ -6,6 +6,7 @@ import FilterBar from './FilterBar'
 import DaySection from './DaySection'
 import DayTabs from './DayTabs'
 import HeroSlider, { type HeroFilm } from './HeroSlider'
+import ArchiveTeaser, { type ArchiveTeaserData } from './ArchiveTeaser'
 import { filmBadges, type FilmBadge } from '@/lib/film-badges'
 import type { SearchOption } from './FilmSearch'
 import type { Screening, FilmFacts } from '@/lib/types'
@@ -16,6 +17,7 @@ import { matchesSearch, normalizeSearch } from '@/lib/search'
 interface HomeClientProps {
   initialScreenings: Screening[];
   facts: Record<number, FilmFacts>;
+  archive: ArchiveTeaserData;
 }
 
 interface GroupedMovies {
@@ -45,7 +47,7 @@ function formatNext(date: string, time: string, today: string) {
   return `${day} ${hhmm}`
 }
 
-export default function HomeClient({ initialScreenings, facts }: HomeClientProps) {
+export default function HomeClient({ initialScreenings, facts, archive }: HomeClientProps) {
 
   const [screenings] = useState<Screening[]>(initialScreenings)
 
@@ -104,7 +106,7 @@ export default function HomeClient({ initialScreenings, facts }: HomeClientProps
 
   const searching = pickedId !== null || normalizeSearch(query).length >= MIN_QUERY
   const matchesFilm = (s: Screening) =>
-    pickedId !== null ? s.movie_id === pickedId : !searching || matchesSearch(query, s.title, s.director)
+    pickedId !== null ? s.movie_id === pickedId : !searching || matchesSearch(query, s.title, s.original_title, s.director)
   const matchesCinema = (s: Screening) => selectedCinema === 'all' || s.cinema === selectedCinema
 
   const filteredScreenings = useMemo(
@@ -154,7 +156,7 @@ export default function HomeClient({ initialScreenings, facts }: HomeClientProps
     if (normalizeSearch(query).length < MIN_QUERY) return []
     const byFilm = new Map<number, { first: Screening; count: number }>()
     for (const s of upcomingScreenings) {
-      if (!matchesCinema(s) || !matchesSearch(query, s.title, s.director)) continue
+      if (!matchesCinema(s) || !matchesSearch(query, s.title, s.original_title, s.director)) continue
       const f = byFilm.get(s.movie_id)
       if (!f) byFilm.set(s.movie_id, { first: s, count: 1 })
       else {
@@ -170,6 +172,8 @@ export default function HomeClient({ initialScreenings, facts }: HomeClientProps
         title: first.title,
         poster: first.poster,
         subtitle: [
+          // The original title helps when it's the one people know ("Love Actually").
+          first.original_title && normalizeSearch(first.original_title) !== normalizeSearch(first.title) ? first.original_title : null,
           first.director,
           `próxima: ${formatNext(first.date, first.time, todayStr)}`,
           `${count} ${count === 1 ? 'función' : 'funciones'}`,
@@ -262,6 +266,8 @@ export default function HomeClient({ initialScreenings, facts }: HomeClientProps
             />
           ))
         )}
+
+        {!searching && <ArchiveTeaser {...archive} />}
       </main>
     </div>
   )
