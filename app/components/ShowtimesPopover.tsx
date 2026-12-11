@@ -29,7 +29,7 @@ export default function ShowtimesPopover({ label, children }: { label: string; c
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className={`text-xs font-bold px-2 py-1 rounded cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
+        className={`text-[13px] font-bold px-2 py-1 rounded-md cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
           open ? 'bg-black text-white' : 'bg-white text-neutral-600 ring-1 ring-inset ring-neutral-200 hover:ring-neutral-400'
         }`}
       >

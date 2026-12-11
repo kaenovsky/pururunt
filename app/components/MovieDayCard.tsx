@@ -5,6 +5,9 @@ import ShowtimesPopover from './ShowtimesPopover'
 import type { MovieDayGroup } from '@/lib/group-screenings'
 import type { Screening } from '@/lib/types'
 import Poster from '@/app/components/Poster'
+import ShareButton from './ShareButton'
+import FilmBadges from './FilmBadges'
+import type { FilmBadge } from '@/lib/film-badges'
 
 // The card always reserves exactly one cinema line + one row of chips, so a movie with
 // 12 showings is the same height as its neighbour with 1. Up to 3 chips fit in a row
@@ -26,7 +29,7 @@ function TimeChip({ screening }: { screening: Screening }) {
     <ScreeningModalTrigger screening={screening}>
       <button
         type="button"
-        className="text-xs font-medium text-black bg-neutral-100 px-2 py-1 rounded cursor-pointer hover:bg-amber-100 hover:text-amber-800 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+        className="text-[13px] font-semibold tabular-nums text-black bg-neutral-100 px-2 py-1 rounded-md cursor-pointer hover:bg-amber-100 hover:text-amber-800 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
         title="Me interesa 💡"
       >
         {screening.time.slice(0, 5)}
@@ -35,7 +38,7 @@ function TimeChip({ screening }: { screening: Screening }) {
   )
 }
 
-export default function MovieDayCard({ group }: { group: MovieDayGroup }) {
+export default function MovieDayCard({ group, badges = [] }: { group: MovieDayGroup; badges?: FilmBadge[] }) {
   const filmHref = `/film/${group.movieId}`
   const cinemas = groupByCinema(group.showings)
   const [firstCinema, firstShowings] = cinemas[0]
@@ -62,6 +65,15 @@ export default function MovieDayCard({ group }: { group: MovieDayGroup }) {
             loading="lazy"
           />
         </Link>
+
+        <FilmBadges badges={badges} />
+
+        <ShareButton
+          title={group.title}
+          text={`${group.title} · funciones en foquito.ar`}
+          path={filmHref}
+          className="absolute top-2 right-2 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+        />
 
         {group.vote_average && (
           <div className="absolute bottom-2 right-2 bg-black text-white px-2 py-1 rounded-full flex items-center gap-1 shadow-md">

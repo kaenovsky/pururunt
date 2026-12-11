@@ -1,10 +1,7 @@
-import { getScreenings } from '@/lib/db'
+import { getScreenings, getFilmFacts } from '@/lib/db'
 import HomeClient from './components/HomeClient'
-import Hero from './components/Hero';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import WrapBanner from './components/WrapBanner';
-import { getSetting } from '@/lib/settings';
 import type { Metadata } from 'next';
 import { SITE_TITLE, SITE_DESCRIPTION, baseOpenGraph } from '@/lib/site';
 
@@ -16,15 +13,13 @@ export const metadata: Metadata = {
 }
 
 export default async function Home() {
-
-  const [screenings, showWrapBanner] = await Promise.all([getScreenings(), getSetting('wrap_banner')]);
+  const screenings = await getScreenings();
+  const facts = await getFilmFacts([...new Set(screenings.map((s) => s.movie_id))]);
 
   return (
     <>
-      {showWrapBanner && <WrapBanner />}
       <Navbar />
-      <Hero />      
-      <HomeClient initialScreenings={screenings} />
+      <HomeClient initialScreenings={screenings} facts={facts} />
       <Footer />
     </>
   )

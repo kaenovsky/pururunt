@@ -1,5 +1,5 @@
 import 'server-only'
-import { db } from './db'
+import { db, AR_TODAY } from './db'
 import { movies, screenings, cinemas, rooms, movieChanges } from './schema'
 import { eq, and, inArray, sql, desc, asc, ilike, type SQL } from 'drizzle-orm'
 
@@ -371,7 +371,7 @@ export async function getFilmScreeningsByCinema(movieId: number) {
       cinemaId: cinemas.id,
       cinema: cinemas.name,
       total: sql<number>`count(*)::int`,
-      upcoming: sql<number>`(count(*) filter (where ${screenings.date} >= current_date))::int`,
+      upcoming: sql<number>`(count(*) filter (where ${screenings.date} >= ${AR_TODAY}))::int`,
       first: sql<string>`min(${screenings.date})::text`,
       last: sql<string>`max(${screenings.date})::text`,
     })

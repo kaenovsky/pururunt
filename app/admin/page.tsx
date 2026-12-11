@@ -1,6 +1,6 @@
-import { db } from '@/lib/db'
+import { db, AR_TODAY } from '@/lib/db'
 import { movies, screenings, cinemas } from '@/lib/schema'
-import { gte, sql, count } from 'drizzle-orm'
+import { gte, count } from 'drizzle-orm'
 import { Film, Building2, Calendar } from 'lucide-react'
 import Link from 'next/link'
 import { getAllSettings } from '@/lib/settings'
@@ -10,7 +10,7 @@ async function getStats() {
   const [filmCount, cinemaCount, upcomingCount] = await Promise.all([
     db.select({ count: count() }).from(movies),
     db.select({ count: count() }).from(cinemas),
-    db.select({ count: count() }).from(screenings).where(gte(screenings.date, sql`CURRENT_DATE`)),
+    db.select({ count: count() }).from(screenings).where(gte(screenings.date, AR_TODAY)),
   ])
   return {
     films:     filmCount[0].count,

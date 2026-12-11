@@ -71,3 +71,11 @@ export interface Room {
 export interface CinemaWithRooms extends Cinema {
   rooms: Room[];
 }
+
+/** Extra per-film data for the cartelera (badges, featured strip). */
+export interface FilmFacts {
+  /** YYYY-MM-DD of its first screening ever */
+  firstDate: string;
+  year: number | null;
+  featured: boolean;
+}

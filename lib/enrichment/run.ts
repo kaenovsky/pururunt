@@ -7,7 +7,7 @@ import 'server-only'
 // touched exclusively by applyRun/revertRun, and every change is logged in
 // movie_changes with the run id so it can be undone field by field.
 
-import { db } from '@/lib/db'
+import { db, AR_TODAY } from '@/lib/db'
 import { movies, screenings, rooms, cinemas, enrichmentRuns, enrichmentProposals, movieChanges } from '@/lib/schema'
 import { recordMovieChanges, dropScreeningsTakenBy, sameFieldValue, coerceFieldValue, type AdminFilm } from '@/lib/admin-db'
 import { fetchTmdbDetails, type TmdbDetails } from '@/lib/scraper/tmdb'
@@ -580,7 +580,7 @@ export async function getMatchReview(runId: number, movieIds: number[], tmdbIds:
     db.select({
       movieId: screenings.movieId,
       total: sql<number>`count(*)::int`,
-      upcoming: sql<number>`count(*) filter (where ${screenings.date} >= current_date)::int`,
+      upcoming: sql<number>`count(*) filter (where ${screenings.date} >= ${AR_TODAY})::int`,
       first: sql<string>`min(${screenings.date})::text`,
       last: sql<string>`max(${screenings.date})::text`,
       cinemas: sql<string>`string_agg(distinct ${cinemas.name}, ', ')`,

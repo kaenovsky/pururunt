@@ -2,10 +2,10 @@ import 'server-only';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { movies, screenings, rooms, cinemas } from './schema';
-import { eq, and, gte, lt, asc, desc, or, sql, ilike, count, isNotNull, ne } from 'drizzle-orm';
+import { eq, and, gte, lt, asc, desc, or, sql, ilike, count, isNotNull, ne, inArray } from 'drizzle-orm';
 import { cache } from 'react';
 import { normalizeSearch, ACCENTED, UNACCENTED } from './search';
-import type { Screening, Movie, Cinema, Room, ArchivedMovie, ArchiveMonth } from './types';
+import type { Screening, Movie, Cinema, Room, ArchivedMovie, ArchiveMonth, FilmFacts } from './types';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -13,6 +13,9 @@ const pool = new Pool({
 });
 
 export const db = drizzle(pool);
+
+/** Today in Argentina. The DB runs on UTC, where CURRENT_DATE rolls over at 21:00 ART. */
+export const AR_TODAY = sql`(now() at time zone 'America/Argentina/Buenos_Aires')::date`;
 
 const screeningColumns = {
   id: screenings.id,
@@ -75,7 +78,7 @@ export interface ScreeningFilters {
   cinemaId?: number;
   movieId?: number;
   date?: string;        // YYYY-MM-DD; omit to default to upcoming (≥ today)
-  includePast?: boolean; // skip the CURRENT_DATE lower bound
+  includePast?: boolean; // skip the today lower bound
   pastOnly?: boolean;    // only screenings before today
   /** Matches the film title or the cinema name */
   search?: string;
@@ -88,10 +91,10 @@ function screeningWhere(filters?: ScreeningFilters) {
   const dateCond = filters?.date
     ? eq(screenings.date, filters.date)
     : filters?.pastOnly
-      ? lt(screenings.date, sql`CURRENT_DATE`)
+      ? lt(screenings.date, AR_TODAY)
       : filters?.includePast
         ? undefined
-        : gte(screenings.date, sql`CURRENT_DATE`);
+        : gte(screenings.date, AR_TODAY);
   const search = filters?.search?.trim();
 
   return and(
@@ -118,6 +121,23 @@ export async function getScreenings(filters?: ScreeningFilters): Promise<Screeni
     return q.limit(filters.limit).offset(filters.offset ?? 0);
   }
   return q;
+}
+
+/** Per film: its first screening ever and release year, for the cartelera badges. */
+export async function getFilmFacts(movieIds: number[]): Promise<Record<number, FilmFacts>> {
+  if (movieIds.length === 0) return {};
+  const rows = await db
+    .select({
+      id: movies.id,
+      firstDate: sql<string>`min(${screenings.date})::text`,
+      year: sql<number | null>`extract(year from ${movies.releaseDate})::int`,
+      featured: movies.isFeatured,
+    })
+    .from(movies)
+    .innerJoin(screenings, eq(screenings.movieId, movies.id))
+    .where(inArray(movies.id, movieIds))
+    .groupBy(movies.id);
+  return Object.fromEntries(rows.map((r) => [r.id, { firstDate: r.firstDate, year: r.year, featured: !!r.featured }]));
 }
 
 export async function getScreeningsCount(filters?: Omit<ScreeningFilters, 'limit' | 'offset' | 'order'>): Promise<number> {
@@ -188,13 +208,6 @@ export const getMovieById = cache(async (id: string | number): Promise<Movie | n
   return result[0] ?? null;
 });
 
-export async function getFeaturedMovies(): Promise<Movie[]> {
-  return db
-    .select(movieColumns)
-    .from(movies)
-    .where(eq(movies.isFeatured, true))
-    .limit(10);
-}
 
 
 
