@@ -1,4 +1,5 @@
-import { getScreenings, getFilmFacts } from '@/lib/db'
+import { getScreenings, getFilmFacts, getArchiveIndex } from '@/lib/db'
+import type { ArchiveTeaserData } from './components/ArchiveTeaser'
 import HomeClient from './components/HomeClient'
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -14,12 +15,24 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   const screenings = await getScreenings();
-  const facts = await getFilmFacts([...new Set(screenings.map((s) => s.movie_id))]);
+  const [facts, archive] = await Promise.all([
+    getFilmFacts([...new Set(screenings.map((s) => s.movie_id))]),
+    getArchiveIndex(),
+  ]);
+  const teaser: ArchiveTeaserData = {
+    total: archive.length,
+    since: archive.reduce<string | null>((min, f) => (!min || f.firstScreeningDate < min ? f.firstScreeningDate : min), null),
+    recent: archive
+      .filter((f) => f.upcoming === 0)
+      .sort((a, b) => b.lastScreeningDate.localeCompare(a.lastScreeningDate))
+      .slice(0, 10)
+      .map((f) => ({ id: f.id, title: f.title, poster: f.poster })),
+  };
 
   return (
     <>
       <Navbar />
-      <HomeClient initialScreenings={screenings} facts={facts} />
+      <HomeClient initialScreenings={screenings} facts={facts} archive={teaser} />
       <Footer />
     </>
   )

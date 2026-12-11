@@ -6,6 +6,7 @@ import FilterBar from './FilterBar'
 import DaySection from './DaySection'
 import DayTabs from './DayTabs'
 import HeroSlider, { type HeroFilm } from './HeroSlider'
+import ArchiveTeaser, { type ArchiveTeaserData } from './ArchiveTeaser'
 import { filmBadges, type FilmBadge } from '@/lib/film-badges'
 import type { SearchOption } from './FilmSearch'
 import type { Screening, FilmFacts } from '@/lib/types'
@@ -16,6 +17,7 @@ import { matchesSearch, normalizeSearch } from '@/lib/search'
 interface HomeClientProps {
   initialScreenings: Screening[];
   facts: Record<number, FilmFacts>;
+  archive: ArchiveTeaserData;
 }
 
 interface GroupedMovies {
@@ -45,7 +47,7 @@ function formatNext(date: string, time: string, today: string) {
   return `${day} ${hhmm}`
 }
 
-export default function HomeClient({ initialScreenings, facts }: HomeClientProps) {
+export default function HomeClient({ initialScreenings, facts, archive }: HomeClientProps) {
 
   const [screenings] = useState<Screening[]>(initialScreenings)
 
@@ -262,6 +264,8 @@ export default function HomeClient({ initialScreenings, facts }: HomeClientProps
             />
           ))
         )}
+
+        {!searching && <ArchiveTeaser {...archive} />}
       </main>
     </div>
   )

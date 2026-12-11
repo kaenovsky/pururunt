@@ -6,6 +6,8 @@ import Link from 'next/link'
 import type { ArchivedMovie } from '@/lib/types'
 import Poster from '@/app/components/Poster'
 import { formatCountry } from '@/lib/country'
+import DirectorLinks from '@/app/components/DirectorLinks'
+import MissedIt from '@/app/components/MissedIt'
 
 interface FilmDetailModalProps {
   film: ArchivedMovie
@@ -43,7 +45,7 @@ export default function FilmDetailModal({ film, isOpen, onClose }: FilmDetailMod
 
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-600 mt-2">
                   {film.director && (
-                    <span><span className="text-neutral-400">Dir.</span> {film.director}</span>
+                    <span><span className="text-neutral-400">Dir.</span> <DirectorLinks director={film.director} className="text-black" /></span>
                   )}
                   {film.country && (
                     <>
@@ -59,7 +61,7 @@ export default function FilmDetailModal({ film, isOpen, onClose }: FilmDetailMod
                   )}
                 </div>
 
-                {film.cinemas.length > 0 && (
+                {film.cinemas.length > 0 && film.upcoming > 0 && (
                   <div className="flex items-start gap-1.5 text-sm text-neutral-600 mt-2">
                     <MapPin size={14} className="mt-0.5 shrink-0" />
                     <span>{film.cinemas.join(', ')}</span>
@@ -72,13 +74,31 @@ export default function FilmDetailModal({ film, isOpen, onClose }: FilmDetailMod
               <p className="px-5 pb-4 text-sm leading-relaxed text-neutral-700">{film.overview}</p>
             )}
 
-            <div className="p-4 border-t border-neutral-100 space-y-2">
-              <LetterboxdLink title={film.title} tmdbId={film.tmdb_id} isEvent={film.is_event} isSeries={film.is_series} />
-
-              <Link href={`/film/${film.id}`} className="btn-action-minimal">
-                <Calendar size={20} className="text-neutral-600" />
-                <span>Ver funciones</span>
-              </Link>
+            <div className="p-4 border-t border-neutral-100 space-y-3">
+              {film.upcoming > 0 ? (
+                <>
+                  <Link href={`/film/${film.id}`} className="w-full flex items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-700 transition-colors">
+                    <Calendar size={16} /> En cartelera: ver funciones
+                  </Link>
+                  <LetterboxdLink title={film.title} tmdbId={film.tmdb_id} isEvent={film.is_event} isSeries={film.is_series} />
+                </>
+              ) : (
+                <>
+                  <MissedIt
+                    title={film.title}
+                    tmdbId={film.tmdb_id}
+                    isEvent={film.is_event}
+                    isSeries={film.is_series}
+                    cinemas={film.cinemas}
+                    firstDate={film.firstScreeningDate}
+                    lastDate={film.lastScreeningDate}
+                  />
+                  <Link href={`/film/${film.id}`} className="btn-action-minimal">
+                    <Calendar size={20} className="text-neutral-600" />
+                    <span>Ver la ficha</span>
+                  </Link>
+                </>
+              )}
             </div>
           </motion.div>
         </motion.div>

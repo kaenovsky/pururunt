@@ -8,6 +8,7 @@ import Poster from '@/app/components/Poster'
 import ShareButton from './ShareButton'
 import FilmBadges from './FilmBadges'
 import type { FilmBadge } from '@/lib/film-badges'
+import DirectorLinks from './DirectorLinks'
 
 // The card always reserves exactly one cinema line + one row of chips, so a movie with
 // 12 showings is the same height as its neighbour with 1. Up to 3 chips fit in a row
@@ -48,9 +49,7 @@ export default function MovieDayCard({ group, badges = [] }: { group: MovieDayGr
   const inline = fitsInline ? firstShowings : firstShowings.slice(0, MAX_INLINE - 1)
   const hiddenCount = group.showings.length - inline.length
 
-  const meta = [group.director ?? group.country, group.duration && `${group.duration} min`]
-    .filter(Boolean)
-    .join(' · ')
+  const duration = group.duration ? `${group.duration} min` : null
 
   return (
     <div className="group flex flex-col h-full">
@@ -87,7 +86,9 @@ export default function MovieDayCard({ group, badges = [] }: { group: MovieDayGr
       <div className="relative mt-3 flex flex-col gap-1">
 
         <div className="text-[10px] uppercase tracking-wider text-neutral-500 font-medium truncate h-3.5 leading-none">
-          {meta}
+          {group.director ? <DirectorLinks director={group.director} className="hover:text-black" /> : group.country}
+          {(group.director || group.country) && duration && ' · '}
+          {duration}
         </div>
 
         <Link href={filmHref}>

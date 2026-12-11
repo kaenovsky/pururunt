@@ -7,6 +7,7 @@ import ShareButton from './ShareButton'
 import { BADGE_LABEL, type FilmBadge } from '@/lib/film-badges'
 import { formatCountry } from '@/lib/country'
 import type { Screening } from '@/lib/types'
+import DirectorLinks from './DirectorLinks'
 
 export interface HeroFilm {
   movieId: number
@@ -75,7 +76,6 @@ export default function HeroSlider({ films, today, tomorrow }: { films: HeroFilm
       <div ref={track} onScroll={onScroll} className="flex overflow-x-auto overflow-y-hidden snap-x snap-mandatory no-scrollbar">
         {films.map((f, i) => {
           const meta = [
-            f.director && `Dir. ${f.director}`,
             f.country && formatCountry(f.country),
             f.year,
             f.duration && `${f.duration} min`,
@@ -114,8 +114,12 @@ export default function HeroSlider({ films, today, tomorrow }: { films: HeroFilm
                     </h2>
                   </Link>
 
-                  {meta.length > 0 && (
-                    <p className="mt-3 text-xs md:text-sm text-white/70 font-medium">{meta.join(' · ')}</p>
+                  {(f.director || meta.length > 0) && (
+                    <p className="mt-3 text-xs md:text-sm text-white/70 font-medium">
+                      {f.director && <>Dir. <DirectorLinks director={f.director} className="text-white" /></>}
+                      {f.director && meta.length > 0 && ' · '}
+                      {meta.join(' · ')}
+                    </p>
                   )}
 
                   {f.overview && (

@@ -39,6 +39,7 @@ const movieSchema = {
     director:     { type: 'string',  nullable: true, description: 'Film director' },
     country:      { type: 'string',  nullable: true, description: 'Country of origin' },
     isFeatured:   { type: 'boolean', nullable: true, description: 'Shown in the hero section' },
+    genres:       { type: 'array', items: { type: 'string' }, nullable: true, description: 'Genres (Spanish)' },
     is_event:     { type: 'boolean',              description: 'Festival, cycle or special screening rather than a film' },
     is_series:    { type: 'boolean',              description: 'TV show screened as a film; tmdb_id is a TMDB TV id' },
   },
@@ -52,9 +53,12 @@ const archivedFilmSchema = {
       type: 'object',
       properties: {
         firstScreeningDate: { type: 'string', format: 'date', description: 'Date of the earliest recorded screening for this film' },
+        lastScreeningDate:  { type: 'string', format: 'date', description: 'Date of the latest recorded screening' },
         cinemas:            { type: 'array', items: { type: 'string' }, description: 'Cinemas where this film has screened' },
+        year:               { type: 'integer', nullable: true, description: 'Release year' },
+        upcoming:           { type: 'integer', description: 'Screenings from today on' },
       },
-      required: ['firstScreeningDate', 'cinemas'],
+      required: ['firstScreeningDate', 'lastScreeningDate', 'cinemas', 'upcoming'],
     },
   ],
 };
@@ -245,9 +249,13 @@ export const openApiSpec = {
           },
           {
             name: 'q', in: 'query', required: false,
-            description: 'Text search over title, original title and director (every word must match, accents ignored). Returns up to 48 films; takes precedence over month, limit and offset.',
+            description: 'Text search over title, original title and director (every word must match, accents ignored). Returns up to 48 films; takes precedence over month, limit and offset. Combines with the filters below.',
             schema: { type: 'string', example: 'godard' },
           },
+          { name: 'cinema',  in: 'query', required: false, description: 'Only films screened at this cinema (name).', schema: { type: 'string' } },
+          { name: 'era',     in: 'query', required: false, description: 'Release era.', schema: { type: 'string', enum: ['recent', '2000s', 'classic'] } },
+          { name: 'country', in: 'query', required: false, description: 'ISO 3166-1 alpha-2 country code.', schema: { type: 'string', example: 'AR' } },
+          { name: 'genre',   in: 'query', required: false, description: 'Genre (Spanish, as listed).', schema: { type: 'string', example: 'Drama' } },
           {
             name: 'limit', in: 'query', required: false,
             description: 'Page size (max 48, default 24).',
