@@ -85,14 +85,16 @@ export default function HeroSlider({ films, today, tomorrow }: { films: HeroFilm
             <article key={f.movieId} aria-roledescription="slide" aria-label={`${i + 1} de ${films.length}`}
               className="relative w-full shrink-0 snap-center overflow-hidden">
               <div className="absolute inset-0">
-                <div className="absolute inset-0 bg-cover bg-center opacity-50 blur-2xl scale-110"
+                {/* Mobile: the poster itself is the backdrop (light blur), text sits on the bottom fade.
+                    sm+: heavy blur behind a separate poster column. */}
+                <div className="absolute inset-0 bg-cover bg-[center_30%] opacity-70 blur-[2px] scale-105 sm:bg-center sm:opacity-50 sm:blur-2xl sm:scale-110"
                   style={f.poster ? { backgroundImage: `url(${f.poster})` } : undefined} />
-                <div className="absolute inset-0 bg-linear-to-r from-black via-black/70 to-black/30" />
-                <div className="absolute inset-0 bg-linear-to-t from-black/80 to-transparent" />
+                <div className="absolute inset-0 hidden sm:block bg-linear-to-r from-black via-black/70 to-black/30" />
+                <div className="absolute inset-0 bg-linear-to-t from-black via-black/75 to-black/10 sm:from-black/80 sm:via-transparent sm:to-transparent" />
               </div>
 
-              <div className="relative max-w-7xl mx-auto px-4 pt-10 pb-14 md:pt-16 md:pb-20 flex gap-5 md:gap-10 items-center">
-                <Link href={`/film/${f.movieId}`} className="shrink-0 w-28 sm:w-40 md:w-56 rounded-sm overflow-hidden shadow-2xl ring-1 ring-white/10">
+              <div className="relative max-w-7xl mx-auto px-4 pt-40 pb-12 sm:pt-10 sm:pb-14 md:pt-16 md:pb-20 flex gap-5 md:gap-10 items-end sm:items-center">
+                <Link href={`/film/${f.movieId}`} className="hidden sm:block shrink-0 w-40 md:w-56 rounded-sm overflow-hidden shadow-2xl ring-1 ring-white/10">
                   <Poster src={f.poster} alt={f.title} className="w-full aspect-2/3 object-cover" loading={i === 0 ? 'eager' : 'lazy'} />
                 </Link>
 
@@ -109,13 +111,13 @@ export default function HeroSlider({ films, today, tomorrow }: { films: HeroFilm
                   )}
 
                   <Link href={`/film/${f.movieId}`} className="group">
-                    <h2 className="text-2xl sm:text-4xl md:text-6xl font-black leading-[0.95] tracking-tight group-hover:text-amber-200 transition-colors line-clamp-3">
+                    <h2 className="text-3xl sm:text-4xl md:text-6xl font-black leading-[0.95] tracking-tight group-hover:text-amber-200 transition-colors line-clamp-2 sm:line-clamp-3">
                       {f.title}
                     </h2>
                   </Link>
 
                   {(f.director || meta.length > 0) && (
-                    <p className="mt-3 text-xs md:text-sm text-white/70 font-medium">
+                    <p className="mt-3 text-xs md:text-sm text-white/70 font-medium line-clamp-2">
                       {f.director && <>Dir. <DirectorLinks director={f.director} className="text-white" /></>}
                       {f.director && meta.length > 0 && ' · '}
                       {meta.join(' · ')}
@@ -129,11 +131,11 @@ export default function HeroSlider({ films, today, tomorrow }: { films: HeroFilm
                   )}
 
                   {f.showings.length > 0 && (
-                    <ul className="mt-5 flex flex-wrap gap-1.5">
+                    <ul className="mt-4 sm:mt-5 flex flex-wrap gap-1.5">
                       {f.showings.slice(0, MAX_SHOWINGS).map((s) => (
-                        <li key={s.id}>
+                        <li key={s.id} className="min-w-0 max-w-full">
                           <Link href={`/screening/${s.id}`}
-                            className="inline-block rounded-md bg-white/10 px-2.5 py-1 text-xs md:text-sm font-medium tabular-nums hover:bg-white hover:text-black transition-colors">
+                            className="block truncate rounded-md bg-white/10 px-2.5 py-1 text-xs md:text-sm font-medium tabular-nums hover:bg-white hover:text-black transition-colors">
                             {dayLabel(s.date, today, tomorrow)} {s.time.slice(0, 5)} · {s.cinema}
                           </Link>
                         </li>
@@ -144,7 +146,7 @@ export default function HeroSlider({ films, today, tomorrow }: { films: HeroFilm
                     </ul>
                   )}
 
-                  <div className="mt-6 flex flex-wrap gap-2">
+                  <div className="mt-5 sm:mt-6 flex flex-wrap gap-2">
                     <Link href={`/film/${f.movieId}`}
                       className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black hover:bg-amber-200 transition-colors">
                       Ver funciones
