@@ -1,3 +1,19 @@
+# Contributing
+
+## Workflow
+- `main` is always deployable. Work on a short-lived branch off `main`, merge via PR (squash).
+- Branch names: `type/short-description` (e.g. `fix/hero-mobile`).
+
+## Commits and PRs
+- Conventional Commits: `type(scope): summary` — types: feat, fix, chore, refactor, docs.
+- English for code, commits and PRs; user-facing copy is Spanish.
+- PR description: what changes and why, in a few lines.
+- Security fixes: describe the change, not the vulnerability.
+
+## Before opening a PR
+- `npm run lint` and `npx tsc --noEmit` pass.
+- Schema changes: `npm run db:generate`; never edit an applied migration.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
